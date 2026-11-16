@@ -11,3 +11,5 @@ try {
 } catch (PDOException $e) {
     echo "Virhe: " . $e->getMessage();
 }
+
+?>
