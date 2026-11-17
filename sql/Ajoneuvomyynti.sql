@@ -1,0 +1,193 @@
+-- phpMyAdmin SQL Dump
+-- version 5.2.3
+-- https://www.phpmyadmin.net/
+--
+-- Isäntä: db
+-- Luontiaika: 17.11.2026 klo 07:50
+-- Palvelimen versio: 8.0.46
+-- PHP-versio 8.3.26
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Tietokanta: `Ajoneuvomyynti`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Rakenne taululle `Ajoneuvolajit`
+--
+
+CREATE TABLE `Ajoneuvolajit` (
+  `AjoneuvolajiID` int NOT NULL,
+  `laji` varchar(80) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Rakenne taululle `Autot`
+--
+
+CREATE TABLE `Autot` (
+  `autoID` int NOT NULL,
+  `ajoneuvolaji` int NOT NULL,
+  `merkki` int NOT NULL,
+  `malli` int DEFAULT NULL,
+  `vuosimalli` int NOT NULL,
+  `hinta` double(10,2) NOT NULL,
+  `osoite` varchar(100) DEFAULT NULL,
+  `kauppatila` varchar(25) NOT NULL,
+  `kunto` varchar(25) NOT NULL,
+  `vimhuolto` date DEFAULT NULL,
+  `omistaja` int NOT NULL,
+  `moottoritilavuus` int NOT NULL,
+  `mittarilukema` int NOT NULL,
+  `vetotapa` varchar(30) NOT NULL,
+  `vari` varchar(30) NOT NULL,
+  `lisatieto` varchar(255) NOT NULL,
+  `vaihteisto` varchar(30) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Rakenne taululle `Käyttäjä`
+--
+
+CREATE TABLE `Käyttäjä` (
+  `kayttajaID` int NOT NULL,
+  `etunimi` varchar(50) NOT NULL,
+  `sukunimi` varchar(80) NOT NULL,
+  `sahkoposti` varchar(100) NOT NULL,
+  `salasana` int NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Rakenne taululle `Malli`
+--
+
+CREATE TABLE `Malli` (
+  `malliID` int NOT NULL,
+  `malli` varchar(50) NOT NULL,
+  `merkki` int NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Rakenne taululle `Merkki`
+--
+
+CREATE TABLE `Merkki` (
+  `merkkiID` int NOT NULL,
+  `merkki` varchar(80) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indeksit taulukolle `Ajoneuvolajit`
+--
+ALTER TABLE `Ajoneuvolajit`
+  ADD PRIMARY KEY (`AjoneuvolajiID`);
+
+--
+-- Indeksit taulukolle `Autot`
+--
+ALTER TABLE `Autot`
+  ADD PRIMARY KEY (`autoID`),
+  ADD KEY `omistaja` (`omistaja`),
+  ADD KEY `merkki` (`merkki`),
+  ADD KEY `malli` (`malli`),
+  ADD KEY `ajoneuvolaji` (`ajoneuvolaji`);
+
+--
+-- Indeksit taulukolle `Käyttäjä`
+--
+ALTER TABLE `Käyttäjä`
+  ADD PRIMARY KEY (`kayttajaID`);
+
+--
+-- Indeksit taulukolle `Malli`
+--
+ALTER TABLE `Malli`
+  ADD PRIMARY KEY (`malliID`),
+  ADD KEY `merkki` (`merkki`);
+
+--
+-- Indeksit taulukolle `Merkki`
+--
+ALTER TABLE `Merkki`
+  ADD PRIMARY KEY (`merkkiID`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `Ajoneuvolajit`
+--
+ALTER TABLE `Ajoneuvolajit`
+  MODIFY `AjoneuvolajiID` int NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `Autot`
+--
+ALTER TABLE `Autot`
+  MODIFY `autoID` int NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `Käyttäjä`
+--
+ALTER TABLE `Käyttäjä`
+  MODIFY `kayttajaID` int NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `Malli`
+--
+ALTER TABLE `Malli`
+  MODIFY `malliID` int NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `Merkki`
+--
+ALTER TABLE `Merkki`
+  MODIFY `merkkiID` int NOT NULL AUTO_INCREMENT;
+
+--
+-- Rajoitteet vedostauluille
+--
+
+--
+-- Rajoitteet taululle `Autot`
+--
+ALTER TABLE `Autot`
+  ADD CONSTRAINT `Autot_ibfk_1` FOREIGN KEY (`omistaja`) REFERENCES `Käyttäjä` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  ADD CONSTRAINT `Autot_ibfk_2` FOREIGN KEY (`merkki`) REFERENCES `Merkki` (`merkkiID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  ADD CONSTRAINT `Autot_ibfk_3` FOREIGN KEY (`malli`) REFERENCES `Malli` (`malliID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  ADD CONSTRAINT `Autot_ibfk_4` FOREIGN KEY (`ajoneuvolaji`) REFERENCES `Ajoneuvolajit` (`AjoneuvolajiID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+--
+-- Rajoitteet taululle `Malli`
+--
+ALTER TABLE `Malli`
+  ADD CONSTRAINT `Malli_ibfk_1` FOREIGN KEY (`merkki`) REFERENCES `Merkki` (`merkkiID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
