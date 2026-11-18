@@ -38,6 +38,20 @@ try {
 }
 
 
+//tarkistaa, onko inputti oikea date
+function datecheck($date){
+    if(!is_string($date)){
+        return false;
+    }
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        return false;
+    }
+
+    [$year, $month, $day] = explode('-', $date);
+
+    return checkdate((int)$month, (int)$day, (int)$year);
+}
+
 $metodi = $_SERVER["REQUEST_METHOD"];
 $data = json_decode(file_get_contents("php://input"), true) ?? [];
 
@@ -72,6 +86,7 @@ if($metodi === "POST"){
         password_verify($salasana, $kayttaja["salasana"]);
 
         $_SESSION["sahkoposti"] = $sahkoposti;
+        $_SESSION["kayttajatunnus"] = $kayttaja["etunimi"] ." ". $kayttaja["sukunimi"];
 
         vastaus("Kirjautuminen onnistui", 400);
     }
@@ -132,6 +147,7 @@ if($metodi === "POST"){
         }
         session_regenerate_id(true);
         $_SESSION["sahkoposti"] = $sahkoposti;
+        $_SESSION["kayttajatunnus"] = $etunimi ." ". $sukunimi;
         vastaus("Rekisteröityminen onnistui!");
         
     }
@@ -146,20 +162,197 @@ if($metodi === "POST"){
         $osoite = trim($_POST["osoite"] ?? "");//
         $kunto = trim($_POST["kunto"] ?? "");
         $vimhuolto = trim($_POST["vimhuolto"] ?? "");//
-        $moottoritilavuus = trim($_POST["moottoritilavuus"] ?? "");//========================
+        $moottoritilavuus = trim($_POST["moottoritilavuus"] ?? "");
         $mittarilukema = trim($_POST["mittarilukema"] ?? "");
         $vetotapa = trim($_POST["vetotapa"] ?? "");
         $vari = trim($_POST["vari"] ?? "");
         $lisatieto = trim($_POST["lisatieto"] ?? "");
         $vaihteisto = trim($_POST["vaihteisto"] ?? "");
         $maakunta = trim($_POST["maakunta"] ?? "");
+        $kuva = $_POST["kuvanimi"] ?? "";
 
+
+        //===================
+        //Virheen tarkistus 
+        //===================
         if(empty($ajoneuvolaji) || empty($merkki) || empty($vuosimalli) || empty($hinta) || empty($kunto) || empty($moottoritilavuus) || empty($mittarilukema) || empty($vetotapa) || empty($vari) || empty($lisatieto) || empty($vaihteisto) || empty($maakunta)){
-            vastaus("Pakollinen kenttä ei ole täytetty");
+            vastaus("Pakollinen kenttä ei ole täytetty", 400);
         }
-        if(!is_int($ajoneuvolaji) || !is_int($merkki) || !is_int($vuosimalli) || !is_double($hinta) || !is_string($kunto) || )
+        if(!is_int($ajoneuvolaji) || !is_int($merkki) || !is_int($vuosimalli) || !is_double($hinta) || !is_string($kunto) || !is_int($moottoritilavuus) || !is_int($mittarilukema) || !is_string($vetotapa) || !is_string($vari) || !is_string($lisatieto) || !is_string($vaihteisto) || !is_string($maakunta) || !is_string($kuva)){
+            vastaus("Väärä tietotyyppi pakollisille kentälle", 400);
+        }
+        if((!empty($malli) && !is_int($malli)) || (!empty($osoite) && !is_string($osoite)) || (!empty($vimhuolto) && datecheck($vimhuolto))){
+            vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle", 400);
+        }
+        if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) <= 100) || strlen($kunto) <= 25 || strlen($vetotapa) <= 30 || strlen($vari) <= 30 || strlen($lisatieto) <= 255 || strlen($vaihteisto) <= 25 || strlen($maakunta) <= 50){
+            vastaus("Kentässä on liian iso arvo", 400);
+        }
+        if(!isset($_SESSION["kayttajatunnus"])){
+            vastaus("Ensin kirjaudu sisään", 400);
+        }
+        //==================
 
+        $sql = $conn->prepare(
+            "INSERT INTO Autot (ajoneuvolaji, merkki, malli, vuosimalli, hinta, osoite, kauppatila, kunto, vimhuolto, omistaja, moottoritilavuus, mittarilukema, vetotapa, vari, lisatieto, vaihteisto, julkpaiva, maakunta, kuva)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        );
+
+        try {
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajatunnus"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva]);
+            vastaus("Auton lisääminen onnistui");
+
+        } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
+            error_log("Auton lisääminen epäonnistui: " . $e->getMessage());
+            vastaus("Auton lisääminen epäonnistui.", 500);
+        }
     }
+
+    //auton hakukenttien tiedot
+    if($tarkoitus === "autohaku"){
+        $asia = trim($_POST["asia"]);
+
+        if($asia === "tyyppi"){
+        $sql = $conn->prepare(
+                "SELECT * FROM Ajoneuvolajit"
+            );
+            $sql->execute();
+
+            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+        }
+
+        if($asia === "merrki"){
+        $sql = $conn->prepare(
+                "SELECT * FROM Merkki"
+            );
+            $sql->execute([$_SESSION["sahkoposti"]]);
+
+            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+        }
+
+        if($asia === "malli"){
+        $sql = $conn->prepare(
+                "SELECT * FROM Malli"
+            );
+            $sql->execute([$_SESSION["sahkoposti"]]);
+
+            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+        }
+        else{
+            vastaus("Tiedonhaku epäonnistui", 400);
+        }
+    }
+
+    //===============
+    //Admin toiminnat
+    //===============
+
+    //autotyypin lisääminen
+    if($tarkoitus === "tyyppilisays"){
+        $tyyppi = trim($_POST["tyyppi"] ?? "");
+
+        if(empty($tyyppi)){
+            vastaus("Tyypin teksti ei luettu", 400);
+        }
+        if(!is_string($tyyppi)){
+            vastaus("Tyypin tietotyyppi on väärä", 400);
+        }
+        if(strlen($tyyppi) <= 80){
+            vastaus("Tyypin max pituus on 80");
+        }
+        if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
+
+            $sql = $conn->prepare(
+                "INSERT INTO Ajoneuvolajit (laji)
+                VALUES (?)"
+            );
+
+            try {
+                $sql->execute([$tyyppi]);
+                vastaus("Auton tyypin lisäys onnistui");
+
+            } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
+                error_log("Auton tyypin lisääminen epäonnistui: " . $e->getMessage());
+                vastaus("Auton tyypin lisääminen epäonnistui.", 500);
+            }
+        }
+        else{
+            vastaus("Sinun pitää olla Admin, jotta voit toimia tällä sivulla", 400);
+        }
+    }
+
+    //merkin lisääminen
+    if($tarkoitus === "merkinlisays"){
+        $merkki = trim($_POST["merkki"] ?? "");
+
+        if(empty($merkki)){
+            vastaus("merkin teksti ei luettu", 400);
+        }
+        if(!is_string($merkki)){
+            vastaus("merkin tietotyyppi on väärä", 400);
+        }
+        if(strlen($merkki) <= 80){
+            vastaus("merkin max pituus on 80");
+        }
+        if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
+
+            $sql = $conn->prepare(
+                "INSERT INTO Merkki (merkki)
+                VALUES (?)"
+            );
+
+            try {
+                $sql->execute([$merkki]);
+                vastaus("Auton merkin lisäys onnistui");
+
+            } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
+                error_log("Auton merkin lisääminen epäonnistui: " . $e->getMessage());
+                vastaus("Auton merkin lisääminen epäonnistui.", 500);
+            }
+        }
+        else{
+            vastaus("Sinun pitää olla Admin, jotta voit toimia tällä sivulla", 400);
+        }
+    }
+
+    //malli lisääminen
+    if($tarkoitus === "mallinlisays"){
+        $malli = trim($_POST["malli"] ?? "");
+        $merkki = trim($_POST["merkki"] ?? "");
+
+        if(empty($malli) && empty($merkki)){
+            vastaus("mallin kentän teksti ei luettu", 400);
+        }
+        if(!is_string($malli) && !is_int($merkki)){
+            vastaus("mallin kentän tietotyyppi on väärä", 400);
+        }
+        if(strlen($malli) <= 50){
+            vastaus("mallin max pituus on 50");
+        }
+        if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
+
+            $sql = $conn->prepare(
+                "INSERT INTO Malli (malli, merkki)
+                VALUES (?)"
+            );
+
+            try {
+                $sql->execute([$malli, $merkki]);
+                vastaus("Auton mallin lisäys onnistui");
+
+            } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
+                error_log("Auton mallin lisääminen epäonnistui: " . $e->getMessage());
+                vastaus("Auton mallin lisääminen epäonnistui.", 500);
+            }
+        }
+        else{
+            vastaus("Sinun pitää olla Admin, jotta voit toimia tällä sivulla", 400);
+        }
+    }
+
+    //==============
 
 }
 
@@ -179,7 +372,7 @@ if($metodi === "GET"){
         $virhevastaus = "";
 
         $sql = $conn->prepare(
-            "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta, Autot.osoite, Autot.kauppatila, Autot.kunto, Autot.vimhuolto, Autot.moottoritilavuus, Autot.mittarilukema, Autot.vetotapa, Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva, Autot.maakunta, Ajoneuvolajit.laji, Kayttaja.etunimi, Kayttaja.sukunimi, , Kayttaja.sahkoposti FROM Autot
+            "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta, Autot.osoite, Autot.kauppatila, Autot.kunto, Autot.vimhuolto, Autot.moottoritilavuus, Autot.mittarilukema, Autot.vetotapa, Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva, Autot.maakunta, Ajoneuvolajit.laji, Kayttaja.etunimi, Kayttaja.sukunimi, Autot.kuva, Kayttaja.sahkoposti FROM Autot
              LEFT JOIN Ajoneuvolajit ON Autot.ajoneuvolaji = Ajoneuvolajit.ajoneuvolajiID
              LEFT JOIN Merkki ON Autot.merkki = Merkki.merkkiID
              LEFT JOIN Malli ON Autot.malli = Malli.malliID
@@ -311,6 +504,28 @@ if($metodi === "GET"){
             }
         }
         //=====================================
+
+        //=====================================
+        //Autojen järjestys
+        //=====================================
+
+        if(isset($_GET["orderby"])){
+
+            if($_GET["orderby"] === "JulkDesc"){
+                $sql += "ORDER BY julkpaiva DESC";
+            }
+            if($_GET["orderby"] === "JulkAsc"){
+                $sql += "ORDER BY julkpaiva ASC";
+            }
+            if($_GET["orderby"] === "HintaDesc"){
+                $sql += "ORDER BY hinta DESC";
+            }
+            if($_GET["orderby"] === "HintaAsc"){
+                $sql += "ORDER BY hinta ASC";
+            }
+
+        }
+
         //muutetaan hakuparametrit käytettäväksi
         $hakuparametritJson = json_encode($hakuparametrit);
 
@@ -323,7 +538,6 @@ if($metodi === "GET"){
         
     }
 
-
     //Käyttäjän tiedonhaku
 
     if($tarkoitus === "kayttajatieto"){
@@ -334,10 +548,10 @@ if($metodi === "GET"){
             $sql->execute([$_SESSION["sahkoposti"]]);
 
             $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
-            
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
         }
         else{
-            vastaus("Kirjaudu sisään ensin", 401)
+            vastaus("Kirjaudu sisään ensin", 401);
         }
     }
 
@@ -349,6 +563,130 @@ if($metodi === "GET"){
 
 if($metodi === "PUT"){
 
+    $tarkoitus = trim($_POST["muokkaus"] ?? "");
+
+    //Autojen muokkaaminen
+    if($tarkoitus === "automuokkaus"){
+        if(!isset($_SESSION["kayttajatunnus"])){
+            vastaus("Kirjaudu ensin sisään", 400);
+        }
+        $autoID = trim($_POST["autoid"] ?? -1);
+
+        $ajoneuvolaji = trim($_POST["tyyppi"] ?? "");
+        $merkki = trim($_POST["merkki"] ?? "");
+        $malli = trim($_POST["malli"] ?? "");//
+        $vuosimalli = trim($_POST["vuosimalli"] ?? -1);
+        $hinta = trim($_POST["hinta"] ?? -1);
+        $osoite = trim($_POST["osoite"] ?? "");//
+        $kunto = trim($_POST["kunto"] ?? "");
+        $vimhuolto = trim($_POST["vimhuolto"] ?? "");//
+        $moottoritilavuus = trim($_POST["moottoritilavuus"] ?? -1);
+        $mittarilukema = trim($_POST["mittarilukema"] ?? -1);
+        $vetotapa = trim($_POST["vetotapa"] ?? "");
+        $vari = trim($_POST["vari"] ?? "");
+        $lisatieto = trim($_POST["lisatieto"] ?? "");
+        $vaihteisto = trim($_POST["vaihteisto"] ?? "");
+        $maakunta = trim($_POST["maakunta"] ?? "");
+        $kuva = $_POST["kuvanimi"] ?? "";
+
+
+        //===================
+        //Virheen tarkistus 
+        //===================
+        if(!is_int($autoID)){
+            vastaus("Virhe auton IDllä", 400);
+        }
+        if(empty($ajoneuvolaji) || empty($merkki) || empty($vuosimalli) || empty($hinta) || empty($kunto) || empty($moottoritilavuus) || empty($mittarilukema) || empty($vetotapa) || empty($vari) || empty($lisatieto) || empty($vaihteisto) || empty($maakunta)){
+            vastaus("Pakollinen kenttä ei ole täytetty", 400);
+        }
+        if(!is_int($ajoneuvolaji) || !is_int($merkki) || !is_int($vuosimalli) || !is_double($hinta) || !is_string($kunto) || !is_int($moottoritilavuus) || !is_int($mittarilukema) || !is_string($vetotapa) || !is_string($vari) || !is_string($lisatieto) || !is_string($vaihteisto) || !is_string($maakunta) || !is_string($kuva)){
+            vastaus("Väärä tietotyyppi pakollisille kentälle", 400);
+        }
+        if((!empty($malli) && !is_int($malli)) || (!empty($osoite) && !is_string($osoite)) || (!empty($vimhuolto) && datecheck($vimhuolto))){
+            vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle", 400);
+        }
+        if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) <= 100) || strlen($kunto) <= 25 || strlen($vetotapa) <= 30 || strlen($vari) <= 30 || strlen($lisatieto) <= 255 || strlen($vaihteisto) <= 25 || strlen($maakunta) <= 50){
+            vastaus("Kentässä on liian iso arvo", 400);
+        }
+        if(!isset($_SESSION["kayttajatunnus"])){
+            vastaus("Ensin kirjaudu sisään", 400);
+        }
+        //==================
+
+        $sql = $conn->prepare(
+            "UPDATE Autot 
+            SET 
+                ajoneuvolaji = ?, 
+                merkki = ?, 
+                malli = ?, 
+                vuosimalli = ?, 
+                hinta = ?, 
+                osoite = ?, 
+                kauppatila = ?, 
+                kunto = ?, 
+                vimhuolto = ?, 
+                moottoritilavuus = ?, 
+                mittarilukema = ?, 
+                vetotapa = ?, 
+                vari = ?, 
+                lisatieto = ?, 
+                vaihteisto = ?, 
+                julkpaiva = ?, 
+                maakunta = ?, 
+                kuva = ?
+            WHERE autoID = ? AND omistaja= ?"
+        );
+
+        try {
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva, $autoID, $_SESSION["kayttajatunnus"]]);
+            vastaus("Auton päivittäminen onnistui");
+
+        } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
+            error_log("Auton päivittäminen epäonnistui: " . $e->getMessage());
+            vastaus("Auton päivittäminen epäonnistui.", 500);
+        }
+
+    }
+
+    //Käyttäjän salasanan vaihto
+    if($tarkoitus === "salasananVaihto"){
+
+        if(!isset($_SESSION["sahkoposti"])){
+            vastaus("Kirjaudu sisään ensin", 400);
+        }
+
+        $vanhasalasana = trim($_POST["salasana"] ?? "");
+        $uusisalasana = trim($_POST["uusisalasana"] ?? "");
+
+        if(!is_string($uusisalasana) || !is_string($vanhasalasana)){
+            vastaus("Väärä tietotyyppi", 400);
+        }
+
+        $sql = $conn->prepare(
+                "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
+        );
+            $sql->execute($_SESSION["sahkoposti"]);
+
+        $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
+        
+        if(!$kayttaja){
+            vastaus("Käyttäjää ei löydy", 400);
+        }
+
+        $oikein = password_verify($vanhasalasana, $kayttaja["salasana"]);
+
+        if($oikein){
+        $hash = password_hash($uusisalasana, PASSWORD_DEFAULT);
+        $sql = $conn->prepare(
+        "UPDATE Autot 
+            SET 
+                salasana = ? WHERE sahkoposti = ?"
+
+        );
+            $sql->execute($hash, $_SESSION["sahkoposti"]);
+        vastaus("Salasanan vaihto onnistui", 400);
+        }
+    }
 }
 
 //=======================
@@ -357,6 +695,57 @@ if($metodi === "PUT"){
 
 if($metodi === "DELETE"){
 
+    $tarkoitus = trim($_POST["poisto"] ?? "");
+
+
+    //Autojen poisto
+    if($tarkoitus === "autonPoisto"){
+        $autoID = trim($_POST["autoID"] ?? "");
+        
+        if(!isset($_SESSION["kayttajatunnus"])){
+            vastaus("Kirjaudu sisään ensin", 400);
+        }
+
+        //Käyttäjän omistaa auton tarkistus
+        $sql = $conn->prepare(
+                "SELECT * FROM Autot WHERE omistaja = ? AND autoID = ?"
+        );
+            $sql->execute($_SESSION["kayttajatunnus"], $autoID);
+
+        $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
+        
+        if(!$kayttaja){
+            vastaus("Autoa ei löydy", 400);
+        }
+        try{
+        if($kayttaja){
+            $sql = "DELETE FROM Autot WHERE autoID=?";
+        }
+        $sql->execute($autoID);
+        vastaus("Auto poitettu");
+        } catch(PDOException $e) {
+        vastaus("Virhe poistamisessa ". $e->getMessage(), 400);
+        }
+    }
+
+    //===================
+    //Admin toiminnot
+    //===================
+
+    if($tarkoitus === "tyyppipoisto"){
+        if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
+            $id = trim($_POST["tyyppiID"]);
+
+            try{
+            $sql = "DELETE FROM Autot WHERE AjoneuvolajiID = ?";
+
+            $sql->execute($id);
+            vastaus("Tyyppi poitettu");
+            } catch(PDOException $e) {
+            vastaus("Virhe poistamisessa ". $e->getMessage(), 400);
+            }
+        }
+    }
 }
 
 

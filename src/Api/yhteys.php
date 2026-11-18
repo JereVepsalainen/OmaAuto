@@ -2,7 +2,7 @@
 $servername = "db";
 $username = "root";
 $password = "root";
-$dbname = "Ajoneuvolajit";
+$dbname = "Ajoneuvomyynti";
 
 try {
   $conn = new PDO("mysql:host=$servername;dbname=$dbname;charset=utf8mb4", $username, $password);
