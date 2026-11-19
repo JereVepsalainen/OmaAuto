@@ -99,5 +99,4 @@ const toggleMenu = () => {
 
 <style scoped>
 /* Add any custom or scoped styling if not using utility classes */
-
 </style>

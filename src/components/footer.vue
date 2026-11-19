@@ -10,6 +10,14 @@ const toggleMenu = () => {
 </script>
 
 <template>
-<footer class = "bg-gray-900 text-gray-300">
-<div class = "mx-auto max-w-7xl px-6 py-12"
+<footer class="bg-blue-900 text-gray-300">
+
+<div class= "max-w-6xl mx-auto px-4 py-6 text-center">
+
+<p class="text-sm">
+Automyynti
+</p>
+
+</div>
+</footer>
 </template>
