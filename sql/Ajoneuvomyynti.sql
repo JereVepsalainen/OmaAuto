@@ -20,9 +20,9 @@ SET time_zone = "+00:00";
 --
 -- Tietokanta: `Ajoneuvomyynti`
 --
-CREATE DATABASE Ajoneuvomyynti
+CREATE DATABASE Ajoneuvomyynti;
 
-  USE Ajoneuvomyynti
+  USE Ajoneuvomyynti;
 -- --------------------------------------------------------
 
 --
