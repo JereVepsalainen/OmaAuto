@@ -424,173 +424,124 @@ if($metodi === "GET"){
     //auton tiedon haku
 
     if($tarkoitus === "autotieto"){
+        $tarpeet = ["Autot.kauppatila = ?"];
+        $parametrit = ["myynnissä"];
 
-        $hakuparametrit = [];
-        $virhevastaus = "";
+        $integerFilters = [
+            "merkki" => ["Autot.merkki", 1, null],
+            "malli" => ["Autot.malli", 1, null],
+            "vuosimalli" => ["Autot.vuosimalli", 1886, (int) date("Y")],
+            "minmoottori" => ["Autot.moottoritilavuus", 0, 99999, ">="],
+            "maxmoottori" => ["Autot.moottoritilavuus", 0, 99999, "<="],
+            "minmittarilukema" => ["Autot.mittarilukema", 0, 9999999, ">="],
+            "maxmittarilukema" => ["Autot.mittarilukema", 0, 9999999, "<="],
+            "auto" => ["Autot.autoID", 1, null]
+        ];
 
-        $sql = $conn->prepare(
-            "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta, Autot.osoite, Autot.kauppatila, Autot.kunto, Autot.vimhuolto, Autot.moottoritilavuus, Autot.mittarilukema, Autot.vetotapa, Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva, Autot.maakunta, Ajoneuvolajit.laji, Kayttaja.etunimi, Kayttaja.sukunimi, Autot.kuva, Kayttaja.sahkoposti FROM Autot
-             LEFT JOIN Ajoneuvolajit ON Autot.ajoneuvolaji = Ajoneuvolajit.ajoneuvolajiID
-             LEFT JOIN Merkki ON Autot.merkki = Merkki.merkkiID
-             LEFT JOIN Malli ON Autot.malli = Malli.malliID
-             WHERE kauppatila = myynissa"
-        );
-
-        //=====================================
-        //hakusuodatukset
-        if(!empty($_GET["merkki"]) || !empty($_GET["malli"]) || !empty($_GET["vuosimalli"]) || !empty($_GET["minhinta"]) || !empty($_GET["maxhinta"]) || !empty($_GET["maakunta"]) || !empty($_GET["kunto"]) || !empty($_GET["minmoottori"]) || !empty($_GET["maxmoottori"]) || !empty($_GET["minmittarilukema"]) || !empty($_GET["maxmittarilukema"]) || !empty($_GET["vetotapa"]) || !empty($_GET["vari"]) || !empty($_GET["vaihteisto"]) || !empty($_GET["auto"])){
-            
-            if(!empty($_GET["merkki"]) && is_int($_GET["merkki"])){
-                $hakuparametrit += $_GET["merkki"];
-                $sql += "AND merkki = ?";
+        foreach ($integerFilters as $nimi => $filter) {
+            if (!isset($_GET[$nimi]) || $_GET[$nimi] === "") {
+                continue;
             }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
+            if (!is_string($_GET[$nimi])) {
+                vastaus("Tarkista hakuparametri: " . $nimi, 400);
             }
 
-            if(!empty($_GET["malli"]) && is_int($_GET["malli"])){
-                $hakuparametrit += $_GET["malli"];
-                $sql += "AND malli = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
+            $value = filter_var($_GET[$nimi], FILTER_VALIDATE_INT);
+            [$column, $minimum, $maximum] = $filter;
+            if ($value === false || $value < $minimum || ($maximum !== null && $value > $maximum)) {
+                vastaus("Tarkista hakuparametri: " . $nimi, 400);
             }
 
-            if(!empty($_GET["vuosimalli"]) && is_int($_GET["vuosimalli"]) && $_GET["vuosimalli"] <= date("Y")){
-                $hakuparametrit += $_GET["vuosimalli"];
-                $sql += "AND vuosimalli = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["minhinta"]) && is_numeric($_GET["minhinta"]) && number_format($_GET["minhinta"], 2, '.', '') && $_GET["minhinta"] <= 0){
-                $hakuparametrit += $_GET["minhinta"];
-                $sql += "AND hinta >= ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["maxhinta"]) && is_numeric($_GET["maxhinta"]) && number_format($_GET["maxhinta"], 2, '.', '') && $_GET["maxhinta"] <= 9999999999){
-                $hakuparametrit += $_GET["maxhinta"];
-                $sql += "AND hinta <= ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["maakunta"]) && strlen($_GET["maakunta"]) <= 50){
-                $hakuparametrit += $_GET["maakunta"];
-                $sql += "AND maakunta = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["kunto"]) && strlen($_GET["kunto"]) <= 50){
-                $hakuparametrit += $_GET["kunto"];
-                $sql += "AND kunto = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["minmoottori"]) && is_int($_GET["minmoottori"]) && $_GET["minmoottori"] >= 0){
-                $hakuparametrit += $_GET["minmoottori"];
-                $sql += "AND moottoritilavuus <= ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["maxmoottori"]) && is_int($_GET["maxmoottori"]) && $_GET["maxmoottori"] <= 99999){
-                $hakuparametrit += $_GET["maxmoottori"];
-                $sql += "AND moottoritilavuus >= ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["minmittarilukema"]) && is_int($_GET["minmittarilukema"]) && $_GET["minmittarilukema"] >= 0){
-                $hakuparametrit += $_GET["minmittarilukema"];
-                $sql += "AND mittarilukema <= ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["maxmittarilukema"]) && is_int($_GET["maxmittarilukema"]) && $_GET["maxmittarilukema"] <= 9999999){
-                $hakuparametrit += $_GET["maxmittarilukema"];
-                $sql += "AND mittarilukema >= ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["vetotapa"]) && strlen($_GET["vetotapa"]) <= 30){
-                $hakuparametrit += $_GET["vetotapa"];
-                $sql += "AND vetotapa = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["vari"]) && strlen($_GET["vari"]) <= 30){
-                $hakuparametrit += $_GET["vari"];
-                $sql += "AND vari = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["vaihteisto"]) && strlen($_GET["vaihteisto"]) <= 30){
-                $hakuparametrit += $_GET["vaihteisto"];
-                $sql += "AND vaihteisto = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-
-            if(!empty($_GET["auto"]) && is_int($_GET["auto"])){
-                $hakuparametrit += $_GET["auto"];
-                $sql += "AND autoID = ?";
-            }
-            elseif(!empty($virhevastaus)){
-                vastaus("Tarkista inputit uudestaan.", 400);
-            }
-        }
-        //=====================================
-
-        //=====================================
-        //Autojen järjestys
-        //=====================================
-
-        if(isset($_GET["orderby"])){
-
-            if($_GET["orderby"] === "JulkDesc"){
-                $sql += "ORDER BY julkpaiva DESC";
-            }
-            if($_GET["orderby"] === "JulkAsc"){
-                $sql += "ORDER BY julkpaiva ASC";
-            }
-            if($_GET["orderby"] === "HintaDesc"){
-                $sql += "ORDER BY hinta DESC";
-            }
-            if($_GET["orderby"] === "HintaAsc"){
-                $sql += "ORDER BY hinta ASC";
-            }
-
+            $operator = $filter[3] ?? "=";
+            $tarpeet[] = $column . " " . $operator . " ?";
+            $parametrit[] = $value;
         }
 
-        //muutetaan hakuparametrit käytettäväksi
-        $hakuparametritJson = json_encode($hakuparametrit);
+        $numerosuodatin = [
+            "minhinta" => ["Autot.hinta", ">="],
+            "maxhinta" => ["Autot.hinta", "<="]
+        ];
 
-        $sql->execute([$hakuparametritJson]);
+        foreach ($numerosuodatin as $nimi => [$column, $operator]) {
+            if (!isset($_GET[$nimi]) || $_GET[$nimi] === "") {
+                continue;
+            }
+            if (!is_string($_GET[$nimi]) || !is_numeric($_GET[$nimi])) {
+                vastaus("Tarkista hakuparametri: " . $nimi, 400);
+            }
 
-        $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+            $value = (float) $_GET[$nimi];
+            if ($value < 0 || $value > 9999999999) {
+                vastaus("Tarkista hakuparametri: " . $nimi, 400);
+            }
 
-        echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+            $tarpeet[] = $column . " " . $operator . " ?";
+            $parametrit[] = $value;
+        }
+
+        $stringFilters = [
+            "maakunta" => ["Autot.maakunta", 50],
+            "kunto" => ["Autot.kunto", 25],
+            "vetotapa" => ["Autot.vetotapa", 30],
+            "vari" => ["Autot.vari", 30],
+            "vaihteisto" => ["Autot.vaihteisto", 30]
+        ];
+
+        foreach ($stringFilters as $nimi => [$column, $maxLength]) {
+            if (!isset($_GET[$nimi]) || $_GET[$nimi] === "") {
+                continue;
+            }
+            if (!is_string($_GET[$nimi])) {
+                vastaus("Tarkista hakuparametri: " . $nimi, 400);
+            }
+
+            $value = trim($_GET[$nimi]);
+            if ($value === "" || strlen($value) > $maxLength) {
+                vastaus("Tarkista hakuparametri: " . $nimi, 400);
+            }
+
+            $tarpeet[] = $column . " = ?";
+            $parametrit[] = $value;
+        }
+
+        $orderOptions = [
+            "JulkDesc" => "Autot.julkpaiva DESC",
+            "JulkAsc" => "Autot.julkpaiva ASC",
+            "HintaDesc" => "Autot.hinta DESC",
+            "HintaAsc" => "Autot.hinta ASC"
+        ];
+        $orderBy = $_GET["orderby"] ?? "JulkDesc";
+        if (!is_string($orderBy) || !isset($orderOptions[$orderBy])) {
+            vastaus("Tarkista järjestysvalinta.", 400);
+        }
+
+        $query = "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta, Autot.osoite,
+                         Autot.kauppatila, Autot.kunto, Autot.vimhuolto,
+                         Autot.moottoritilavuus, Autot.mittarilukema, Autot.vetotapa,
+                         Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva,
+                         Autot.maakunta, Ajoneuvolajit.laji, Merkki.merkki AS merkki,
+                         Malli.malli AS malli,
+                         CONCAT(Kayttaja.etunimi, ' ', Kayttaja.sukunimi) AS omistaja,
+                         Autot.kuva
+                  FROM Autot
+                  LEFT JOIN Ajoneuvolajit ON Autot.ajoneuvolaji = Ajoneuvolajit.ajoneuvolajiID
+                  LEFT JOIN Merkki ON Autot.merkki = Merkki.merkkiID
+                  LEFT JOIN Malli ON Autot.malli = Malli.malliID
+                  LEFT JOIN Kayttaja ON Autot.omistaja = Kayttaja.kayttajaID
+                  WHERE " . implode(" AND ", $tarpeet) . "
+                  ORDER BY " . $orderOptions[$orderBy];
+
+        try {
+            $sql = $conn->prepare($query);
+            $sql->execute($parametrit);
+            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+            header("Content-Type: application/json; charset=utf-8");
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+        } catch (PDOException $e) {
+            error_log("Autotietojen haku epäonnistui: " . $e->getMessage());
+            vastaus("Autotietojen haku epäonnistui.", 500);
+        }
 
         
     }
