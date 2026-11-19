@@ -57,7 +57,8 @@ CREATE TABLE `Autot` (
   `lisatieto` varchar(255) NOT NULL,
   `vaihteisto` varchar(30) NOT NULL,
   `julkpaiva` DATE NOT NULL,
-  `maakunta` varchar(50) NOT NUll
+  `maakunta` varchar(50) NOT NULL,
+  `kuva` varchar(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
