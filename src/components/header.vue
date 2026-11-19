@@ -11,11 +11,10 @@ const toggleMenu = () => {
 
 <template>
   <header class="w-full border-b bg-white shadow-sm">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+    <div class="flex w-full items-center justify-between px-6 py-4">
       
       <!-- Brand / Logo -->
       <a href="/" class="flex items-center space-x-2 text-xl font-bold">
-        <img src="../assets/vite.svg" alt="Logo" class="h-8 w-8" />
         <span>Automyynti</span>
       </a>
 
@@ -42,14 +41,26 @@ const toggleMenu = () => {
       </nav>
 
       <!-- Action Button / CTA -->
-      <div class="hidden md:block">
+      <div class="hidden md:block"> 
         <a
           href="/login"
-          class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          class="rounded-full bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
         >
           Kirjaudu
         </a>
       </div>
+
+      <!-- Myy ajoneuvo nappi -->
+      <div class="hidden md:block">
+        <a
+          href="/login"
+          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        >
+          Myy ajoneuvosi
+        </a>
+      </div>
+
+      
 
       <!-- Mobile Menu Toggle Button -->
       <button 
@@ -88,4 +99,5 @@ const toggleMenu = () => {
 
 <style scoped>
 /* Add any custom or scoped styling if not using utility classes */
+
 </style>
