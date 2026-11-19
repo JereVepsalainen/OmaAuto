@@ -60,13 +60,13 @@ $data = json_decode(file_get_contents("php://input"), true) ?? [];
 //=======================
 
 if($metodi === "POST"){
-    $tarkoitus = trim($_POST["posti"]);
+    $tarkoitus = trim($data["posti"]);
 
     //Käyttäjän kirjautuminen
     if($tarkoitus === "kirjaudu"){
 
-        $sahkoposti = trim($_POST["sahkoposti"] ?? "");
-        $salasana = trim($_POST["salasana"] ?? "");
+        $sahkoposti = trim($data["sahkoposti"] ?? "");
+        $salasana = trim($data["salasana"] ?? "");
 
         if(!is_string($sahkoposti) || !is_string($salasana)){
             vastaus("Väärä tietotyyppi", 400);
@@ -92,13 +92,13 @@ if($metodi === "POST"){
     }
 
     //Käyttäjä rekisteröinti
-    if($tarkoitus === "rekisterointi"){
-        $etunimi = trim($_POST["etunimi"] ?? "");
-        $sukunimi = trim($_POST["sukunimi"] ?? "");
-        $sahkoposti = trim($_POST["sahkoposti"] ?? "");
+    elseif($tarkoitus === "rekisterointi"){
+        $etunimi = trim($data["etunimi"] ?? "");
+        $sukunimi = trim($data["sukunimi"] ?? "");
+        $sahkoposti = trim($data["sahkoposti"] ?? "");
 
         //suojataan salasana tietokannassa
-        $salasana = trim($_POST["salasana"] ?? "");
+        $salasana = trim($data["salasana"] ?? "");
         
 
         //===============
@@ -153,23 +153,23 @@ if($metodi === "POST"){
     }
 
     //Ajoneuvon lisäys
-    if($tarkoitus === "autolisa"){
-        $ajoneuvolaji = trim($_POST["tyyppi"] ?? "");
-        $merkki = trim($_POST["merkki"] ?? "");
-        $malli = trim($_POST["malli"] ?? "");//
-        $vuosimalli = trim($_POST["vuosimalli"] ?? "");
-        $hinta = trim($_POST["hinta"] ?? "");
-        $osoite = trim($_POST["osoite"] ?? "");//
-        $kunto = trim($_POST["kunto"] ?? "");
-        $vimhuolto = trim($_POST["vimhuolto"] ?? "");//
-        $moottoritilavuus = trim($_POST["moottoritilavuus"] ?? "");
-        $mittarilukema = trim($_POST["mittarilukema"] ?? "");
-        $vetotapa = trim($_POST["vetotapa"] ?? "");
-        $vari = trim($_POST["vari"] ?? "");
-        $lisatieto = trim($_POST["lisatieto"] ?? "");
-        $vaihteisto = trim($_POST["vaihteisto"] ?? "");
-        $maakunta = trim($_POST["maakunta"] ?? "");
-        $kuva = $_POST["kuvanimi"] ?? "";
+    elseif($tarkoitus === "autolisa"){
+        $ajoneuvolaji = trim($data["tyyppi"] ?? "");
+        $merkki = trim($data["merkki"] ?? "");
+        $malli = trim($data["malli"] ?? "");//
+        $vuosimalli = trim($data["vuosimalli"] ?? "");
+        $hinta = trim($data["hinta"] ?? "");
+        $osoite = trim($data["osoite"] ?? "");//
+        $kunto = trim($data["kunto"] ?? "");
+        $vimhuolto = trim($data["vimhuolto"] ?? "");//
+        $moottoritilavuus = trim($data["moottoritilavuus"] ?? "");
+        $mittarilukema = trim($data["mittarilukema"] ?? "");
+        $vetotapa = trim($data["vetotapa"] ?? "");
+        $vari = trim($data["vari"] ?? "");
+        $lisatieto = trim($data["lisatieto"] ?? "");
+        $vaihteisto = trim($data["vaihteisto"] ?? "");
+        $maakunta = trim($data["maakunta"] ?? "");
+        $kuva = $data["kuvanimi"] ?? "";
 
 
         //===================
@@ -208,8 +208,8 @@ if($metodi === "POST"){
     }
 
     //auton hakukenttien tiedot
-    if($tarkoitus === "autohaku"){
-        $asia = trim($_POST["asia"]);
+    elseif($tarkoitus === "autohaku"){
+        $asia = trim($data["asia"]);
 
         if($asia === "tyyppi"){
         $sql = $conn->prepare(
@@ -250,8 +250,8 @@ if($metodi === "POST"){
     //===============
 
     //autotyypin lisääminen
-    if($tarkoitus === "tyyppilisays"){
-        $tyyppi = trim($_POST["tyyppi"] ?? "");
+    elseif($tarkoitus === "tyyppilisays"){
+        $tyyppi = trim($data["tyyppi"] ?? "");
 
         if(empty($tyyppi)){
             vastaus("Tyypin teksti ei luettu", 400);
@@ -284,8 +284,8 @@ if($metodi === "POST"){
     }
 
     //merkin lisääminen
-    if($tarkoitus === "merkinlisays"){
-        $merkki = trim($_POST["merkki"] ?? "");
+    elseif($tarkoitus === "merkinlisays"){
+        $merkki = trim($data["merkki"] ?? "");
 
         if(empty($merkki)){
             vastaus("merkin teksti ei luettu", 400);
@@ -318,9 +318,9 @@ if($metodi === "POST"){
     }
 
     //malli lisääminen
-    if($tarkoitus === "mallinlisays"){
-        $malli = trim($_POST["malli"] ?? "");
-        $merkki = trim($_POST["merkki"] ?? "");
+    elseif($tarkoitus === "mallinlisays"){
+        $malli = trim($data["malli"] ?? "");
+        $merkki = trim($data["merkki"] ?? "");
 
         if(empty($malli) && empty($merkki)){
             vastaus("mallin kentän teksti ei luettu", 400);
@@ -354,6 +354,63 @@ if($metodi === "POST"){
 
     //==============
 
+
+    //tyyppilista
+    elseif($tarkoitus === "tyyppilista"){
+
+        try{
+            $sql = $conn->prepare(
+                    "SELECT * FROM Ajoneuvolajit ORDER BY laji"
+                );
+                $sql->execute([]);
+
+                $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+                echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+
+        } catch(PDOException $e) {
+        vastaus("Virhe näyttämisessä: ". $e->getMessage(), 400);
+        }
+    }
+
+    //merkkilista
+    elseif($tarkoitus === "merkkilista"){
+
+        try{
+            $sql = $conn->prepare(
+                    "SELECT * FROM Merkki ORDER BY merkki"
+                );
+                $sql->execute([]);
+
+                $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+                echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+
+        } catch(PDOException $e) {
+        vastaus("Virhe näyttämisessä: ". $e->getMessage(), 400);
+        }
+    }
+
+    //mallilista
+    elseif($tarkoitus === "mallilista"){
+
+        $merkki = trim($data["merkkiID"] ?? "");
+        try{
+            $sql = $conn->prepare(
+                    "SELECT * FROM Malli WHERE merkki = ? ORDER BY malli"
+                );
+                $sql->execute([$merkki]);
+
+                $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+                echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+
+        } catch(PDOException $e) {
+        vastaus("Virhe näyttämisessä: ". $e->getMessage(), 400);
+        }
+    }
+
+
+    else{
+        vastaus("Post tarkoitusta ei löytynyt", 400);
+    }
 }
 
 //=======================
@@ -540,7 +597,7 @@ if($metodi === "GET"){
 
     //Käyttäjän tiedonhaku
 
-    if($tarkoitus === "kayttajatieto"){
+    elseif($tarkoitus === "kayttajatieto"){
         if($_SESSION["sahkoposti"]){
             $sql = $conn->prepare(
                 "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
@@ -555,6 +612,10 @@ if($metodi === "GET"){
         }
     }
 
+    else{
+        vastaus("Get tarkoitusta ei löytynyt", 400);
+    }
+
 }
 
 //=======================
@@ -563,31 +624,31 @@ if($metodi === "GET"){
 
 if($metodi === "PUT"){
 
-    $tarkoitus = trim($_POST["muokkaus"] ?? "");
+    $tarkoitus = trim($data["muokkaus"] ?? "");
 
     //Autojen muokkaaminen
     if($tarkoitus === "automuokkaus"){
         if(!isset($_SESSION["kayttajatunnus"])){
             vastaus("Kirjaudu ensin sisään", 400);
         }
-        $autoID = trim($_POST["autoid"] ?? -1);
+        $autoID = trim($data["autoid"] ?? -1);
 
-        $ajoneuvolaji = trim($_POST["tyyppi"] ?? "");
-        $merkki = trim($_POST["merkki"] ?? "");
-        $malli = trim($_POST["malli"] ?? "");//
-        $vuosimalli = trim($_POST["vuosimalli"] ?? -1);
-        $hinta = trim($_POST["hinta"] ?? -1);
-        $osoite = trim($_POST["osoite"] ?? "");//
-        $kunto = trim($_POST["kunto"] ?? "");
-        $vimhuolto = trim($_POST["vimhuolto"] ?? "");//
-        $moottoritilavuus = trim($_POST["moottoritilavuus"] ?? -1);
-        $mittarilukema = trim($_POST["mittarilukema"] ?? -1);
-        $vetotapa = trim($_POST["vetotapa"] ?? "");
-        $vari = trim($_POST["vari"] ?? "");
-        $lisatieto = trim($_POST["lisatieto"] ?? "");
-        $vaihteisto = trim($_POST["vaihteisto"] ?? "");
-        $maakunta = trim($_POST["maakunta"] ?? "");
-        $kuva = $_POST["kuvanimi"] ?? "";
+        $ajoneuvolaji = trim($data["tyyppi"] ?? "");
+        $merkki = trim($data["merkki"] ?? "");
+        $malli = trim($data["malli"] ?? "");//
+        $vuosimalli = trim($data["vuosimalli"] ?? -1);
+        $hinta = trim($data["hinta"] ?? -1);
+        $osoite = trim($data["osoite"] ?? "");//
+        $kunto = trim($data["kunto"] ?? "");
+        $vimhuolto = trim($data["vimhuolto"] ?? "");//
+        $moottoritilavuus = trim($data["moottoritilavuus"] ?? -1);
+        $mittarilukema = trim($data["mittarilukema"] ?? -1);
+        $vetotapa = trim($data["vetotapa"] ?? "");
+        $vari = trim($data["vari"] ?? "");
+        $lisatieto = trim($data["lisatieto"] ?? "");
+        $vaihteisto = trim($data["vaihteisto"] ?? "");
+        $maakunta = trim($data["maakunta"] ?? "");
+        $kuva = $data["kuvanimi"] ?? "";
 
 
         //===================
@@ -649,14 +710,14 @@ if($metodi === "PUT"){
     }
 
     //Käyttäjän salasanan vaihto
-    if($tarkoitus === "salasananVaihto"){
+    elseif($tarkoitus === "salasananVaihto"){
 
         if(!isset($_SESSION["sahkoposti"])){
             vastaus("Kirjaudu sisään ensin", 400);
         }
 
-        $vanhasalasana = trim($_POST["salasana"] ?? "");
-        $uusisalasana = trim($_POST["uusisalasana"] ?? "");
+        $vanhasalasana = trim($data["salasana"] ?? "");
+        $uusisalasana = trim($data["uusisalasana"] ?? "");
 
         if(!is_string($uusisalasana) || !is_string($vanhasalasana)){
             vastaus("Väärä tietotyyppi", 400);
@@ -687,6 +748,11 @@ if($metodi === "PUT"){
         vastaus("Salasanan vaihto onnistui", 400);
         }
     }
+
+
+    else{
+        vastaus("Put tarkoitusta ei löytynyt", 400);
+    }
 }
 
 //=======================
@@ -695,12 +761,12 @@ if($metodi === "PUT"){
 
 if($metodi === "DELETE"){
 
-    $tarkoitus = trim($_POST["poisto"] ?? "");
+    $tarkoitus = trim($data["poisto"] ?? "");
 
 
     //Autojen poisto
     if($tarkoitus === "autonPoisto"){
-        $autoID = trim($_POST["autoID"] ?? "");
+        $autoID = trim($data["autoID"] ?? "");
         
         if(!isset($_SESSION["kayttajatunnus"])){
             vastaus("Kirjaudu sisään ensin", 400);
@@ -732,9 +798,10 @@ if($metodi === "DELETE"){
     //Admin toiminnot
     //===================
 
-    if($tarkoitus === "tyyppipoisto"){
+    //tyyppi
+    elseif($tarkoitus === "tyyppipoisto"){
         if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
-            $id = trim($_POST["tyyppiID"]);
+            $id = trim($data["tyyppiID"]);
 
             try{
             $sql = "DELETE FROM Autot WHERE AjoneuvolajiID = ?";
@@ -745,6 +812,52 @@ if($metodi === "DELETE"){
             vastaus("Virhe poistamisessa ". $e->getMessage(), 400);
             }
         }
+        else{
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 400);
+        }
+    }
+
+    //merkki
+    elseif($tarkoitus === "merkkipoisto"){
+        if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
+            $id = trim($data["merkkiID"]);
+
+            try{
+            $sql = "DELETE FROM Merkki WHERE merkkiID = ?";
+
+            $sql->execute($id);
+            vastaus("Merkki poitettu");
+            } catch(PDOException $e) {
+            vastaus("Virhe poistamisessa ". $e->getMessage(), 400);
+            }
+        }
+        else{
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 400);
+        }
+    }
+
+    //malli
+    elseif($tarkoitus === "mallipoisto"){
+        if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
+            $id = trim($data["malliID"]);
+
+            try{
+            $sql = "DELETE FROM Malli WHERE malliID = ?";
+
+            $sql->execute($id);
+            vastaus("Malli poitettu");
+            } catch(PDOException $e) {
+            vastaus("Virhe poistamisessa ". $e->getMessage(), 400);
+            }
+        }
+        else{
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 400);
+        }
+    }
+
+
+    else{
+        vastaus("Delete tarkoitusta ei löytynyt", 400);
     }
 }
 
