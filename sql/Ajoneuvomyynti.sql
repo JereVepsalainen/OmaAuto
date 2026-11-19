@@ -67,7 +67,7 @@ CREATE TABLE `Autot` (
 -- Rakenne taululle `Käyttäjä`
 --
 
-CREATE TABLE `Käyttäjä` (
+CREATE TABLE `Kayttaja` (
   `kayttajaID` int NOT NULL,
   `etunimi` varchar(50) NOT NULL,
   `sukunimi` varchar(80) NOT NULL,
@@ -121,7 +121,7 @@ ALTER TABLE `Autot`
 --
 -- Indeksit taulukolle `Käyttäjä`
 --
-ALTER TABLE `Käyttäjä`
+ALTER TABLE `Kayttaja`
   ADD PRIMARY KEY (`kayttajaID`);
 
 --
@@ -154,9 +154,9 @@ ALTER TABLE `Autot`
   MODIFY `autoID` int NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `Käyttäjä`
+-- AUTO_INCREMENT for table `Kayttaja`
 --
-ALTER TABLE `Käyttäjä`
+ALTER TABLE `Kayttaja`
   MODIFY `kayttajaID` int NOT NULL AUTO_INCREMENT;
 
 --
@@ -179,7 +179,7 @@ ALTER TABLE `Merkki`
 -- Rajoitteet taululle `Autot`
 --
 ALTER TABLE `Autot`
-  ADD CONSTRAINT `Autot_ibfk_1` FOREIGN KEY (`omistaja`) REFERENCES `Käyttäjä` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  ADD CONSTRAINT `Autot_ibfk_1` FOREIGN KEY (`omistaja`) REFERENCES `Kayttaja` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT `Autot_ibfk_2` FOREIGN KEY (`merkki`) REFERENCES `Merkki` (`merkkiID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT `Autot_ibfk_3` FOREIGN KEY (`malli`) REFERENCES `Malli` (`malliID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   ADD CONSTRAINT `Autot_ibfk_4` FOREIGN KEY (`ajoneuvolaji`) REFERENCES `Ajoneuvolajit` (`AjoneuvolajiID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
