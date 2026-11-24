@@ -17,6 +17,10 @@ const toggleMenu = () => {
 <p class="text-sm">
 Automyynti
 </p>
+<p class="text-sm">
+Myy autosi helposti, osta viisaasti!
+</p>
+
 
 </div>
 </footer>
