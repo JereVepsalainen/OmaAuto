@@ -23,24 +23,35 @@ onBeforeUnmount(() => {
   </section>
   <!--form and car view-->
   <section class="grid grid-cols-3 gap-4 max-w-6xl mx-auto mt-4">
-    <div class="bg-red-200 rounded-xl">
+    <div class="bg-red-200 rounded-xl h-60">
       <h1>Haku</h1>
-      <label for="selectjarj">Järjestä</label>
-      <select id="selectjarj" class="block rounded border p-2">
-        <option value="JulkDesc">Uusimmat ensin</option>
-        <option value="JulkAsc">Vanhimmat ensin</option>
-        <option value="HintaAsc">Edullisimmat ensin</option>
-        <option value="HintaDesc">Kalleimmat ensin</option>
-      </select>
-
-      <label for="selectnakyma">Näkymä</label>
-      <select id="selectnakyma" class="block rounded border p-2">
-        <option value="grid">Ruudukko</option>
-        <option value="list">Lista</option>
-      </select>
+      
     </div>
-    <div class="col-span-2 bg-blue-300 rounded-xl grid grid-cols-3 gap-4" id="cars">
+      
+    <div class="bg-gray-50 rounded-xl col-span-2 h-full p-4">
+      <div class="grid grid-cols-2 ">
+        <label for="selectnakyma" class="text-left">Näkymä</label>
+        <label for="selectjarj" class="w-[60%] ml-auto">Järjestä</label>
         
+        <select id="selectnakyma" class="block rounded border p-2 w-[40%] bg-white">
+          <option value="grid">Ruudukko</option>
+          <option value="list" selected>Lista</option>
+        </select>
+
+        <select id="selectjarj" class="block rounded border p-2 w-[60%] ml-auto bg-white">
+          <option value="JulkDesc">Uusimmat ensin</option>
+          <option value="JulkAsc">Vanhimmat ensin</option>
+          <option value="HintaAsc">Edullisimmat ensin</option>
+          <option value="HintaDesc">Kalleimmat ensin</option>
+        </select>
+
+        
+        
+      </div>
+      <br>
+      <div class="   grid-cols-3 gap-4" id="cars">
+        <h2>Autoja ei mäy, yritä päivitää sivusto</h2>
+      </div>
     </div>
   </section>
 </template>
