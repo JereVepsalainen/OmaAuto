@@ -1,5 +1,13 @@
 
 export function initAutot() {
+    //================
+    //haku funktioille
+    haku().catch(error => console.error(error))
+    const merkkimuutto = document.getElementById("merkit");
+
+    merkkimuutto.addEventListener("change", mallihaku)
+    //===============
+
     const paikka = document.getElementById("cars");
     const selectjarj = document.getElementById("selectjarj");
     const selectnakyma = document.getElementById("selectnakyma");
@@ -29,7 +37,7 @@ export function initAutot() {
             if (paikka.classList.contains("grid")) {
 
                 const kortti = document.createElement("div");
-                kortti.classList.add("gridview-kortti", "bg-gray-100", "border-gray-150", "border-1", "p-1");
+                kortti.classList.add("gridview-kortti", "bg-gray-100", "border-gray-150", "border-1", "p-1", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
                 kortti.style.backgroundImage = 'url(' + auto.kuva + ')';
 
                 const korttikuva = document.createElement("img");
@@ -65,8 +73,8 @@ export function initAutot() {
             }
             else {
                 const kortti = document.createElement("div");
-                kortti.classList.add("bg-gray-100", "mt-2", "p-2", "rounded-lg", "border-gray-150", "border-1")
-                kortti.classList.add("flex");
+                kortti.classList.add("bg-gray-100", "mt-2", "p-2", "rounded-lg", "border-gray-150", "border-1", "kortti-using")
+                kortti.classList.add("flex", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
 
                 const korttiKuva = document.createElement("img");
 
@@ -177,5 +185,128 @@ export function initAutot() {
             kuva.src = url;
         }
         kuva.classList.add("m-auto");
+    }
+
+
+
+
+
+    //==================
+    //Auton hakua varten
+    //==================
+
+
+    async function haku() {
+
+        //Merkki
+        const merkkiSelect = document.getElementById("merkit");
+        try {
+            const merkkivastaus = await fetch(`/Api/api.php`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    posti: "merkkilista",
+                })
+            });
+
+
+            if (!merkkivastaus.ok) {
+                throw new Error(`API-virhe: ${merkkivastaus.status}`);
+            }
+            const merkit = await merkkivastaus.json();
+
+            merkit.forEach(element => {
+                const opt = document.createElement("option");
+                opt.textContent = element.merkki;
+                opt.value = element.merkkiID;
+                merkkiSelect.appendChild(opt)
+            });
+        } catch (error) {
+            const virhe = document.createElement("option");
+            virhe.textContent = "Virhe merkkien haussa " + error;
+            virhe.value = "";
+            merkkiSelect.appendChild(virhe);
+        }
+
+
+        //Korimalli
+        const koriSelect = document.getElementById("korimalli");
+        try {
+            const korivastaus = await fetch(`/Api/api.php`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    posti: "tyyppilista",
+                })
+            });
+
+
+            if (!korivastaus.ok) {
+                throw new Error(`API-virhe: ${korivastaus.status}`);
+            }
+            const korit = await korivastaus.json();
+
+            korit.forEach(element => {
+                const opt = document.createElement("option");
+                opt.textContent = element.laji;
+                opt.value = element.AjoneuvolajiID;
+                koriSelect.appendChild(opt)
+            });
+        } catch (error) {
+            const virhe = document.createElement("option");
+            virhe.textContent = "Virhe korimallien haussa " + error;
+            virhe.value = "";
+            koriSelect.appendChild(virhe);
+        }
+    }
+
+
+    async function mallihaku() {
+        //Malli
+        const mallilabel = document.getElementById("mallilabel");
+        mallilabel.style.color = "black";
+
+        const malliSelect = document.getElementById("mallit");
+
+        const merkkiID = document.getElementById("merkit");
+        if (merkkiID) {
+            malliSelect.replaceChildren(malliSelect.firstElementChild);
+            try {
+
+                const mallivastaus = await fetch(`/Api/api.php`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        posti: "mallilista",
+                        merkkiID: merkkiID.value,
+
+                    })
+                });
+
+
+                if (!mallivastaus.ok) {
+                    throw new Error(`API-virhe: ${mallivastaus.status}`);
+                }
+                const mallit = await mallivastaus.json();
+
+                mallit.forEach(element => {
+                    const opt = document.createElement("option");
+                    opt.textContent = element.malli;
+                    opt.value = element.malliID;
+                    malliSelect.appendChild(opt)
+                });
+            } catch (error) {
+                const virhe = document.createElement("option");
+                virhe.textContent = "Virhe mallien haussa " + error;
+                virhe.value = "";
+                malliSelect.appendChild(virhe);
+            }
+        }
     }
 }

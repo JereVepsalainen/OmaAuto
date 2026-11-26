@@ -435,6 +435,7 @@ if($metodi === "GET"){
             "maxmoottori" => ["Autot.moottoritilavuus", 0, 99999, "<="],
             "minmittarilukema" => ["Autot.mittarilukema", 0, 9999999, ">="],
             "maxmittarilukema" => ["Autot.mittarilukema", 0, 9999999, "<="],
+            "korimalli" => ["Autot.ajoneuvolaji", 1, null],
             "auto" => ["Autot.autoID", 1, null]
         ];
 
