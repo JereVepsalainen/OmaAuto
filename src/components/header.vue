@@ -1,18 +1,17 @@
 <script setup lang="js">
-import { ref } from 'vue'
+import { faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 
-// Optional: Mobile menu state
-
+const emit = defineEmits(['login', 'signup'])
 </script>
 
 <template>
   <header class="w-full border-b bg-white shadow-sm">
     <div class="flex w-full items-center justify-between px-6 py-4">
       
-      
+       
       <!-- Brand / Logo -->
       <a href="/" class="flex items-center space-x-2 text-medium font-bold">
-        <span>Automyynti</span>
+        <span>OmaAuto</span>
       </a>
 
       <!-- Desktop Navigation -->
@@ -44,12 +43,22 @@ import { ref } from 'vue'
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-2">
-        <a
-          href="/login"
-          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+        <button
+          type="button"
+          @click="emit('login')"
+          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
         >
+          <font-awesome-icon :icon="faRightToBracket" aria-hidden="true" />
           Kirjaudu
-        </a>
+        </button>
+        <button
+          type="button"
+          @click="emit('signup')"
+          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
+        >
+          <font-awesome-icon :icon="faUserPlus" aria-hidden="true" />
+          Rekisteröidy
+        </button>
         <a
           href="/login"
           class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white hover:bg-indigo-500"
@@ -68,6 +77,7 @@ import { ref } from 'vue'
    
   </header>
 </template>
+
 
 <style scoped>
 /* Add any custom or scoped styling if not using utility classes */

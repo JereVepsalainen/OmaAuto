@@ -1,14 +1,9 @@
 <script setup lang="js">
-import { ref } from 'vue'
-
-const isMobileMenuOpen = ref(false)
-
-const toggleMenu = () => {
-  isMobileMenuOpen.value = !isMobileMenuOpen.value
-}
+const emit = defineEmits(['etusivu'])
 </script>
 
 <template>
+  <h1>OmaAuto</h1>
     <div class=" flex items-center justify-center py-14">
       <div class="rounded-lg bg-white shadow-xl w-74 h-110 border-4 border-sky-500 ">
       <p class="text-black"><b>Kirjaudu sisään</b></p>
@@ -26,8 +21,9 @@ const toggleMenu = () => {
     <button type="submit" class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white min-w-full transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500 mt-6">
       Kirjaudu
     </button>
-    <button type="submit" class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white min-w-full transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500 mt-6">
-      Rekisteröidy
+    <button type="button" @click="emit('etusivu')" class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white min-w-full transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500 mt-6">
+      
+     Siirry etusivulle
     </button>
     
    
