@@ -165,7 +165,7 @@ code {
   width: 100%;
   max-width: none;
   margin: 0;
-  text-align: center;
+
   border-inline: 1px solid var(--border);
   min-height: 100svh;
   display: flex;
@@ -394,19 +394,24 @@ input[type="range"]::-moz-range-thumb {
 
 
 .input-wrap {
-  position: relative;
+
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  width: 100%;
+
+  width: 80%;
   border-radius: 0.45rem;
   border: 1px solid #d4d7e5;
-  /*     wawaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa*/
+  margin: auto;
+  padding: 0.1rem;
+}
+
+.input-wrap>p {
+  margin-top: 5%;
 }
 
 .input-field {
-  margin-left: -1px;
-  padding: 0.25rem .75rem;
+
+  padding: 0.25rem .25rem;
   font-size: 0.8125rem;
 
   position: relative;
@@ -437,30 +442,7 @@ input[type="range"]::-moz-range-thumb {
   transition: ease-in 0.4s;
 }
 
-.select-box {
 
-  position: relative;
-  display: inline-block;
-  width: 70%;
-
-  label {
-    position: absolute;
-
-    /* Centers the front text */
-    margin: 0;
-    font-weight: bold;
-    z-index: 2;
-    /* Higher number puts it in front */
-    text-align: left;
-
-  }
-
-  select {
-    z-index: 1;
-    width: 100%;
-    text-align: right;
-  }
-}
 
 label {
   color: black;
@@ -472,4 +454,20 @@ label {
 
 .kortti-using:hover>div>h2 {
   text-decoration: underline;
+}
+
+select option {
+  color: #000000;
+
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
 }

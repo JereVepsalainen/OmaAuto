@@ -268,13 +268,20 @@ export function initAutot() {
     async function mallihaku() {
         //Malli
         const mallilabel = document.getElementById("mallilabel");
-        mallilabel.style.color = "black";
-
         const malliSelect = document.getElementById("mallit");
-
         const merkkiID = document.getElementById("merkit");
-        if (merkkiID) {
-            malliSelect.replaceChildren(malliSelect.firstElementChild);
+
+        if (mallilabel) {
+            mallilabel.style.color = "black";
+        }
+
+        if (merkkiID && malliSelect) {
+            const placeholder = malliSelect.querySelector('option[value=""]');
+            malliSelect.replaceChildren();
+            if (placeholder) {
+                malliSelect.appendChild(placeholder);
+            }
+
             try {
 
                 const mallivastaus = await fetch(`/Api/api.php`, {
@@ -301,6 +308,11 @@ export function initAutot() {
                     opt.value = element.malliID;
                     malliSelect.appendChild(opt)
                 });
+
+                if (mallit.length === 1) {
+                    malliSelect.value = mallit[0].malliID;
+                    malliSelect.dispatchEvent(new Event("change"));
+                }
             } catch (error) {
                 const virhe = document.createElement("option");
                 virhe.textContent = "Virhe mallien haussa " + error;

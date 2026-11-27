@@ -22,8 +22,12 @@ function slideminH(min, max, minNum, range) {
     min.value = parseInt(max.value) - minGap
   }
   setarea(range, min, max)
-  minNum.value = min.value
-
+  if (min.value <= 0) {
+    minNum.value = "";
+  }
+  else {
+    minNum.value = min.value * 5000
+  }
   
 }
 
@@ -36,7 +40,12 @@ function slidemaxH(min, max, maxNum, range) {
     max.value = parseInt(min.value) + minGap
   }
   setarea(range, min, max)
-  maxNum.value = max.value
+  if (max.value >= 200) {
+    maxNum.value = "";
+  }
+  else {
+    maxNum.value = max.value * 5000
+  }
 }
 
 function setarea(range, minval, maxval) {
@@ -115,13 +124,52 @@ onMounted(() => {
     }
   }
 
- const select = document.getElementById("vari");
-  const ruutu = document.getElementById("vari-ruutu");
+  //==============
+  //select nappien toiminta
+ 
+  
+  //select nappien tyylittely hakukentässä. Laita selectin id nimi
+  const selections = ["vari", "veto", "kunto", "maakunta", "vaihteisto", "merkit", "mallit", "korimalli"];
 
-  select.addEventListener("change", () => {
-    const valittu = select.options[select.selectedIndex];
-    ruutu.style.backgroundColor = valittu.dataset.color || "transparent";
+  selections.forEach(element => {
+    const select = document.getElementById(element);
+
+    if (!select) {
+      return
+    }
+
+    select.addEventListener("change", () => {
+      const valittu = select.options[select.selectedIndex];
+
+      const kuva = document.getElementById(element + "-button");
+      const teksti = document.getElementById(element + "-text");
+      if (teksti && kuva) {
+        if (element == "merkit" || element == "mallit" || element == "korimalli") {
+          teksti.textContent = valittu.text;
+          if (element == "merkit") {
+            document.getElementById("mallit-text").textContent = "";
+          }
+        }
+        else {
+          teksti.textContent = valittu.value;
+        }
+
+        kuva.style.backgroundImage = "url(/src/assets/rasti.png)";
+      }
+
+      //Väri kuutiolle
+      if (element === "vari") {
+        const ruutu = document.getElementById("vari-ruutu");
+        if (ruutu) {
+          ruutu.style.backgroundColor = valittu.dataset.color || "transparent";
+          ruutu.style.display = "block";
+        }
+      }
+
+      
+    });
   });
+  
 
   const vuosimalli = document.getElementById("vuosimalli");
   vuosimalli.max = new Date().getFullYear();
@@ -145,21 +193,35 @@ onBeforeUnmount(() => {
   <!--form and car view-->
   <section class="grid grid-cols-3 gap-4 max-w-6xl mx-auto mt-4">
     <div class="bg-red-200 rounded-xl h-auto">
-      <h1>Haku</h1>
+      <h1 class="text-center">Haku</h1>
       
       <form action="Etusivu.vue" method="get">
-      <label for="merkki" >Merkki:</label>
-      <select name="merkki" id="merkit">
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 mt-1 flex relative">
+        <label for="merkki" class="text-lg p-1" >Merkki:</label>
+        <select name="merkki" id="merkit" class="h-11  absolute w-full -mt-1 -ml-1 rounded-xl opacity-0">
+          <option value="" disabled selected></option>
+        </select>
+        <span class="text-lg flex-grow text-right p-1 text-blue-500" id="merkit-text"></span>
+        <button type="button" id="merkit-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
+      </div>
+
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 mt-1 flex relative"> 
+      <label for="malli" id="mallilabel" class="text-lg p-1">Malli</label>
+      <select name="malli" id="mallit" class="h-11  absolute w-full -mt-1 -ml-1 rounded-xl opacity-0">
         <option value="" disabled selected></option>
       </select>
-      <label for="malli" id="mallilabel">Malli</label>
-      <select name="malli" id="mallit">
+      <span class="text-lg flex-grow text-right p-1 text-blue-500" id="mallit-text"></span>
+      <button type="button" id="mallit-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
+      </div>
+
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 mt-1 flex relative">
+      <label for="korimalli" class="text-lg p-1">Korimalli</label>
+      <select name="korimalli" id="korimalli" class="h-11  absolute w-89 -mt-1 -ml-1 rounded-xl opacity-0">
         <option value="" disabled selected></option>
       </select>
-      <label for="korimalli">Korimalli</label>
-      <select name="korimalli" id="korimalli">
-        <option value="" disabled selected></option>
-      </select>
+      <span class="text-lg flex-grow text-right p-1 text-blue-500" id="korimalli-text"></span>
+      <button type="button" id="korimalli-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
+      </div>
 
       <button type="button" class="collapsing">Moottori</button>
       <div class="sisalto">
@@ -185,19 +247,21 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="select-box bg-white">
-        <label for="vaihteisto" class="text-lg">Vaihteisto</label>
-      <select name="vaihteisto" id="vaihteisto">
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 mt-1 flex relative">
+        <label for="vaihteisto" class="text-lg p-1">Vaihteisto</label>
+      <select name="vaihteisto" id="vaihteisto" class="h-11  absolute w-89 -mt-1 -ml-1 rounded-xl opacity-0">
         <option value=""></option>
         <option value="Automaati">Automaatti</option>
         <option value="Manuaali">Manuaali</option>
       </select>
+      <span class="text-lg flex-grow text-right p-1 text-blue-500" id="vaihteisto-text"></span>
+      <button type="button" id="vaihteisto-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
       </div>
 
-      <div class="select-box">
-        <label for="maakunta" class="text-lg">Maakunta</label>
-        <select name="maakunta" id="maakunta">
-          <option value="" disabled selected>-- Valitse maakunta --</option>
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 flex mt-1 relative">
+        <label for="maakunta" class="text-lg p-1">Maakunta</label>
+        <select name="maakunta" id="maakunta"  class="h-11  absolute w-89 -mt-1 -ml-1 rounded-xl opacity-0">
+          <option value="" disabled selected></option>
           <option value="ahvenanmaa">Ahvenanmaa</option>
           <option value="etela-karjala">Etelä-Karjala</option>
           <option value="etela-pohjanmaa">Etelä-Pohjanmaa</option>
@@ -218,11 +282,13 @@ onBeforeUnmount(() => {
           <option value="uusimaa">Uusimaa</option>
           <option value="varsinais-suomi">Varsinais-Suomi</option>
         </select>
+        <span class="text-lg flex-grow text-right p-1 text-blue-500" id="maakunta-text"></span>
+        <button type="button" id="maakunta-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
       </div>
 
-      <div class="select-box">
-        <label for="kunto" class="text-lg">Kunto</label>
-        <select name="kunto" id="kunto">
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 mt-1 flex relative">
+        <label for="kunto" class="text-lg p-1">Kunto</label>
+        <select name="kunto" id="kunto"  class="h-11  absolute w-89 -mt-1 -ml-1 rounded-xl opacity-0">
           <option value="" disabled selected></option>
           <option value="Erinomainen">Erinomainen</option>
           <option value="Hyvä">Hyvä</option>
@@ -230,93 +296,105 @@ onBeforeUnmount(() => {
           <option value="Vakava">Vakava</option>
           
         </select>
+        <span class="text-lg flex-grow text-right p-1 text-blue-500" id="kunto-text"></span>
+        <button type="button" id="kunto-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
       </div>
 
-      <div class="select-box">
-        <label for="veto" class="text-lg">Vetotapa</label>
-        <select name="veto" id="veto">
+      <div class="select-box bg-white w-[95%] m-auto rounded-xl p-1 flex mt-1 relative">
+        <label for="veto" class="text-lg p-1">Vetotapa</label>
+        <select name="veto" id="veto" class="h-11  absolute w-89 -mt-1 -ml-1 rounded-xl opacity-0">
           <option value="" disabled selected></option>
         <option value="etuveto">Etuveto</option>
         <option value="takaveto">Takaveto</option>
         <option value="neliveto">Neliveto</option>
           
         </select>
+        <span class="text-lg flex-grow text-right p-1 text-blue-500" id="veto-text"></span>
+        <button type="button" id="veto-button" class="bg-[url(/src/assets/nuolialas.png)] w-5 h-5 mr-1 m-auto bg-contain bg-no-repeat"></button>
       </div>
 
 
-
-      <div class="select-box">
-        <label for="vari" class="text-lg">Väri</label>
-        <select name="vari" id="vari">
-          <option value="" disabled selected data-color="transparent"></option>
-          <option value="valkoinen" data-color="#ffffff">Valkoinen</option>
-          <option value="musta" data-color="#111111">Musta</option>
-          <option value="harmaa" data-color="#808080">Harmaa</option>
-          <option value="hopea" data-color="#c0c0c0">Hopea</option>
-          <option value="sininen" data-color="#1d4ed8">Sininen</option>
-          <option value="punainen" data-color="#dc2626">Punainen</option>
-          <option value="vihrea" data-color="#16a34a">Vihreä</option>
-          <option value="keltainen" data-color="#FFFF00">Keltainen</option>
-        </select>
-        
+      <div class="bg-white w-[95%] m-auto rounded-xl flex p-1 mt-1 relative">
+        <div class="select-box w-full flex">
+          <label for="vari" class="text-lg p-1">Väri</label>
+          <select name="vari" id="vari" class="h-11  absolute w-89 -mt-1 -ml-1 rounded-xl opacity-0">
+            <option value="" disabled selected data-color="transparent"></option>
+            <option value="valkoinen" data-color="#ffffff">Valkoinen</option>
+            <option value="musta" data-color="#111111">Musta</option>
+            <option value="harmaa" data-color="#808080">Harmaa</option>
+            <option value="hopea" data-color="#c0c0c0">Hopea</option>
+            <option value="sininen" data-color="#1d4ed8">Sininen</option>
+            <option value="punainen" data-color="#dc2626">Punainen</option>
+            <option value="vihrea" data-color="#16a34a">Vihreä</option>
+            <option value="keltainen" data-color="#FFFF00">Keltainen</option>
+            
+          </select>
+          
+          <span class="text-lg flex-grow text-right p-1 text-blue-500" id="vari-text"></span>
+          
+        </div>
+        <span id="vari-ruutu" style="
+          display: inline-block;
+          border: 1px solid black;
+          background-color: transparent;
+          display: none;
+        " class="m-auto rounded-lg w-8 h-8 flex-none"></span>
+        <button type="button" id="vari-button" class="bg-[url(/src/assets/nuolialas.png)] w-5.5 h-5.5 mr-1 m-auto bg-contain bg-no-repeat"></button>
       </div>
-      <span id="vari-ruutu" style="
-        display: inline-block;
-        width: 24px;
-        height: 24px;
-        border: 1px solid #999;
-        border-radius: 4px;
-        background-color: transparent;
-      "></span>
-
       <div>
         <label for="vuosimalli">Vuosimalli</label>
         <input type="number" name="vuosimalli" id="vuosimalli" min="1886">
       </div>
 
-      <div class="double-slider-box w-[80%] bg-white rounded-xl p-4 m-auto">
+      <div class="double-slider-box w-[95%] bg-white rounded-xl p-4 m-auto">
         <div class="input-box">
           <div class="min-box">
             <div class="input-wrap">
-              <input type="number" name="min-input" class="input-field min-input" id="hinta-min-num">
+              <input type="number" name="min-input" class="input-field min-input" id="hinta-min-num" placeholder="ei rajaa">
+              <p class="">€</p>
             </div>
           </div>
-          <h2>Hinta</h2>
+          <h2 class="p-1">Hinta</h2>
           <div class="max-box">
             <div class="input-wrap">
               
-              <input type="number" name="max-input" class="input-field max-input" id="hinta-max-num">
-              <p>€</p>
+              <input type="number" name="max-input" class="input-field max-input" id="hinta-max-num" placeholder="ei rajaa">
+              <p class="">€</p>
             </div>
           </div>
         </div>
         <div class="range-slider">
           <span class="slider-track" id="slider-h-track"></span>
-          <input type="range" name="min-val" class="min-val" id="hinta-min" min="0" max="1000" value="0">
-          <input type="range" name="max-val" class="max-val" id="hinta-max" min="0" max="1000" value="1000">
+          <input type="range" name="min-val" class="min-val" id="hinta-min" min="0" max="200" value="0">
+          <input type="range" name="max-val" class="max-val" id="hinta-max" min="0" max="200" value="200">
         </div>
         
       </div>
 
-      <div class="double-slider-box">
-        <h2>Mittarilukema</h2>
-        <div class="range-slider">
-          <span class="slider-track" id="slider-m-track"></span>
-          <input type="range" name="min-val" class="min-val" id="mitta-min" min="0" max="1000" value="0">
-          <input type="range" name="max-val" class="max-val" id="mitta-max" min="0" max="1000" value="1000">
-        </div>
+      <div class="double-slider-box bg-white w-[95%] m-auto rounded-xl p-4">
+        
         <div class="input-box">
           <div class="min-box">
             <div class="input-wrap">
-              <input type="number" name="min-input" class="input-field min-input" id="mitta-min-num">
+              <input type="number" name="min-input" class="input-field min-input" id="mitta-min-num" min="0" max="999999" placeholder="ei rajaa">
+              <p class="">km</p>
             </div>
           </div>
+          <h2 class="p-1">Mittarilukema</h2>
           <div class="max-box">
             <div class="input-wrap">
-              <input type="number" name="max-input" class="input-field max-input" id="mitta-max-num">
+              <input type="number" name="max-input" class="input-field max-input" id="mitta-max-num" min="0" max="999999" placeholder="ei rajaa">
+              <p class="">km</p>
             </div>
           </div>
         </div>
+
+        <div class="range-slider">
+          <span class="slider-track" id="slider-m-track"></span>
+          <input type="range" name="min-val" class="min-val" id="mitta-min" min="0" max="200" value="0">
+          <input type="range" name="max-val" class="max-val" id="mitta-max" min="0" max="200" value="200">
+        </div>
+        
       </div>
     </form>
 
