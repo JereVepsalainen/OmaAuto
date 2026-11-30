@@ -1,15 +1,19 @@
 export function colaAnim() {
     const button = document.querySelector(".collapsing");
+    const Tdiv = document.querySelector(".sisalto");
+
+    if (!button || !Tdiv) {
+        return;
+    }
 
     button.addEventListener("click", function () {
-        const Tdiv = document.querySelector(".sisalto");
-        if (Tdiv.style.display != "block") {
-            Tdiv.style.display = "block";
-            Tdiv.style.transform = scaleY(2);
+        if (!Tdiv.classList.contains("container-open")) {
+            Tdiv.classList.add("container-open");
+            Tdiv.classList.remove("container-close");
         }
         else {
-            Tdiv.style.display = "none";
-            Tdiv.style.transform = scaleY(1);
+            Tdiv.classList.remove("container-open");
+            Tdiv.classList.add("container-close");
         }
     });
 
