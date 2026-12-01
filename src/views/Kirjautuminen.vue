@@ -3,10 +3,10 @@ const emit = defineEmits(['etusivu'])
 </script>
 
 <template>
-  <h1>OmaAuto</h1>
+  <h1 class="text-center">OmaAuto</h1>
     <div class=" flex items-center justify-center py-14">
       <div class="rounded-lg bg-white shadow-xl w-74 h-110 border-4 border-sky-500 ">
-      <p class="text-black"><b>Kirjaudu sisään</b></p>
+      <p class="text-black text-center"><b>Kirjaudu sisään</b></p>
       
       <div class="grid grid-cols-1 text-left">
         

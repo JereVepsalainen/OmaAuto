@@ -3,10 +3,10 @@ const emit = defineEmits(['login'])
 </script>
 
 <template>
-    <h1>OmaAuto</h1>
+    <h1 class="text-center">OmaAuto</h1>
   <div class="flex items-center justify-center py-14">
     <div class="h-110 w-74 rounded-lg border-4 border-sky-500 bg-white shadow-xl">
-      <p class="text-black"><b>Rekisteröidy</b></p>
+      <p class="text-black text-center"><b>Rekisteröidy</b></p>
 
       <div class="grid grid-cols-1 text-left">
         <label for="nimi" class="mt-5 text-sm text-black">
