@@ -154,7 +154,7 @@ onMounted(() => {
           teksti.textContent = valittu.value;
         }
 
-        kuva.style.backgroundImage = "url(/src/assets/rasti.png)";
+        
       }
 
       //Väri kuutiolle
