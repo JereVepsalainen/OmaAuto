@@ -1,6 +1,7 @@
 <script setup lang="js">
 import { ref } from 'vue'
 import { faCircleCheck, faClipboardList, faMoneyBillWave, faThumbsUp, } from '@fortawesome/free-solid-svg-icons'
+import oaLogo from '../assets/OA.svg'
 
 // Optional: Mobile menu state
 const isMobileMenuOpen = ref(false)
@@ -17,9 +18,7 @@ const toggleMenu = () => {
 
   <div class="grid grid-cols-1 items-start md:grid-cols-3">
     <div class="text-left font-bold">
-      <span class="block leading-tight">
-        OmaAuto
-      </span>
+      <img :src="oaLogo" alt="OmaAuto-logo" class="block h-25 w-25 object-contain" />
       <span class="block leading-tight">
         
       </span>
@@ -44,7 +43,6 @@ const toggleMenu = () => {
       </div>
       <div class="text-left">
         <span class="block leading-tight">
-        
       </span>
     </div>
 

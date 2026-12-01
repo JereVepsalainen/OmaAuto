@@ -1,5 +1,6 @@
 <script setup lang="js">
-import { faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
+import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
+import oaLogo from '../assets/OA.svg'
 
 const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
 </script>
@@ -11,7 +12,7 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
        
       <!-- Brand / Logo -->
       <button type="button" @click="emit('etusivu')" class="flex items-center space-x-2 text-medium font-bold">
-        <span>OmaAuto</span>
+        <img :src="oaLogo" alt="OmaAuto-logo" class="h-20 w-25 object-contain" />
       </button>
 
       <!-- Desktop Navigation -->
@@ -65,6 +66,7 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
           @click="emit('myyajoneuvo')"
           class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white hover:bg-indigo-500"
         >
+        <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
           Myy ajoneuvosi
         </button>
       </div>
