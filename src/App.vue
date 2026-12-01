@@ -5,32 +5,39 @@ import Footer from './components/footer.vue'
 import Etusivu from './views/Etusivu.vue'
 import Kirjautuminen from './views/Kirjautuminen.vue'
 import Rekisteroityminen from './views/Rekisteroityminen.vue'
+import Myyajoneuvo from './views/Myyajoneuvo.vue'
 
 const nykyinenNakyma = ref('etusivu')
 </script>
 
 <template>
-  <div v-if="nykyinenNakyma === 'etusivu'" class="min-h-screen flex flex-col">
+  <div class="min-h-screen flex flex-col">
     <Header
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo'"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
       @etusivu="nykyinenNakyma = 'etusivu'"
+      @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
     />
     <main class="flex-grow">
-      <Etusivu />
+      <Etusivu v-if="nykyinenNakyma === 'etusivu'" />
+      <Kirjautuminen
+        v-else-if="nykyinenNakyma === 'kirjautuminen'"
+        @signup="nykyinenNakyma = 'rekisteroityminen'"
+        @etusivu="nykyinenNakyma = 'etusivu'"
+      />
+      <Myyajoneuvo
+        v-else-if="nykyinenNakyma === 'myyajoneuvo'"
+        @etusivu="nykyinenNakyma = 'etusivu'"
+      />
+      <Rekisteroityminen
+        v-else
+        @login="nykyinenNakyma = 'kirjautuminen'"
+        @etusivu="nykyinenNakyma = 'etusivu'"
+      />
     </main>
-    <Footer />
-    </div>
-  <Kirjautuminen
-    v-else-if="nykyinenNakyma === 'kirjautuminen'"
-    @signup="nykyinenNakyma = 'rekisteroityminen'"
-    @etusivu="nykyinenNakyma = 'etusivu'"
-  />
-  <Rekisteroityminen
-    v-else
-    @login="nykyinenNakyma = 'kirjautuminen'"
-    @etusivu="nykyinenNakyma = 'etusivu'"
-  />
+    <Footer v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo'" />
+  </div>
 </template>
 
 

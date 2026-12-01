@@ -1,7 +1,7 @@
 <script setup lang="js">
 import { faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 
-const emit = defineEmits(['login', 'signup'])
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
 </script>
 
 <template>
@@ -10,20 +10,21 @@ const emit = defineEmits(['login', 'signup'])
       
        
       <!-- Brand / Logo -->
-      <a href="/" class="flex items-center space-x-2 text-medium font-bold">
+      <button type="button" @click="emit('etusivu')" class="flex items-center space-x-2 text-medium font-bold">
         <span>OmaAuto</span>
-      </a>
+      </button>
 
       <!-- Desktop Navigation -->
       <nav class="items-center space-x-6">
         <div class="md:flex">
           <div class="md:shrink-0">
-        <a
-          href="/"
+        <button
+          type="button"
+          @click="emit('etusivu')"
           class="text-gray-700 hover:text-blue-600"
         >
-          Home
-        </a>
+          Etusivu
+        </button>
         <a
           href="/about"
           class="text-gray-700 hover:text-blue-600"
@@ -59,12 +60,13 @@ const emit = defineEmits(['login', 'signup'])
           <font-awesome-icon :icon="faUserPlus" aria-hidden="true" />
           Rekisteröidy
         </button>
-        <a
-          href="/login"
+        <button
+          type="button"
+          @click="emit('myyajoneuvo')"
           class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white hover:bg-indigo-500"
         >
           Myy ajoneuvosi
-        </a>
+        </button>
       </div>
 
       
