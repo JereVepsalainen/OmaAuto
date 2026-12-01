@@ -63,7 +63,7 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
         <button
           type="button"
           @click="emit('myyajoneuvo')"
-          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white hover:bg-indigo-500"
+          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
         >
           Myy ajoneuvosi
         </button>
