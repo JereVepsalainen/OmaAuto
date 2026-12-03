@@ -4,6 +4,28 @@ const emit = defineEmits(['etusivu'])
 import { faCircleDown } from '@fortawesome/free-solid-svg-icons'
 import { initAutohaku } from '../Javascript/autot.js'
 
+const latausViesti = ref('')
+
+async function nappi(event) {
+    const formData = new FormData(event.currentTarget)
+    
+
+    fetch('/upload', {
+        method: 'POST',
+        body: formData,
+    })
+        .then(res => res.json())
+    .then(data => console.log(data))
+            
+
+}
+
+
+//===================================
+//Sivuston ulkonäön toimintoja varten
+//===================================
+
+
 //Muutetaan divin bg-kuva, annettuun auton kuvaan
 const kuvakeNakyvissa = ref(true)
 let siivoaAutohaku = null
@@ -36,27 +58,29 @@ function merkkiMuutettu(event) {
     merkkimaara.value = event.target.value.length
 }
 
-
+//=================================
 </script>
 
 <template>
 
-<button type="button" @click="emit('etusivu')" class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white min-w-full transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500 mt-6">
-      
-     Siirry etusivulle
-    </button>
 
 
-    <div class="tausta bg-gray-100 h-auto lg:w-[60%] m-auto rounded-3xl p-1 border-3 border-gray-300">
-        <h1 class="text-center">kuva</h1>
-        <form action="Myyajoneuvo.vue" method="post">
+
+    <div class="tausta bg-gray-100 h-auto lg:w-[60%] m-auto rounded-3xl p-1 border-3 border-gray-300 mt-6 mb-6">
+        <h1 class="text-center">Auton lisäys</h1>
+        <form action="/upload"
+            method="post"
+            enctype="multipart/form-data" 
+            id="formi" 
+            @submit.prevent="nappi">
+            
         <div class="flex w-[95%] flex-wrap m-auto">
         
             <div class="kuva aspect-4/2 xl:w-[58%] w-[100%] bg-white bg-cover bg-center rounded-xl border-6 border-gray-400 border-dashed flex items-center justify-center relative" id="kuvaPaikka">
                 <font-awesome-icon v-if="kuvakeNakyvissa" :icon="faCircleDown"
                 class="text-6xl"
                 aria-hidden="true" />
-                <input type="file" name="autokuva" id="kuva" @change="tiedostoValittu" class="aspect-4/2 w-full  border-3 border-black absolute opacity-0" accept="image/jpeg, image/png, image/jpg">
+                <input type="file" name="autokuva" required id="kuva" @change="tiedostoValittu" class="aspect-4/2 w-full  border-3 border-black absolute opacity-0" accept="image/jpeg, image/png, image/jpg">
             </div>
             <div class="min-w-0 flex-grow rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:ml-3 max-xl:mt-2">
                 <label for="lisatieto" class="mb-2 block text-sm font-semibold text-slate-700">Lisätieto*</label>
@@ -78,7 +102,7 @@ function merkkiMuutettu(event) {
             <div class="border-r-6 border-r-blue-500 ">
                 <!--Merkki-->
                 <label for="merkki" class="text-lg p-1" >Merkki*</label><br>
-                <select name="merkki" id="merkit" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <select name="merkki" required id="merkit" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
                 <option value="" disabled selected></option>
                 </select>
                 <br>
@@ -91,15 +115,15 @@ function merkkiMuutettu(event) {
                 <br>
 
                 <!--Korimalli-->
-                <label for="korimalli" class="text-lg p-1">Korimalli*</label><br>
-                <select name="korimalli" id="korimalli" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <label for="tyyppi" class="text-lg p-1">Korimalli*</label><br>
+                <select name="tyyppi" required id="korimalli" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
                     <option value="" disabled selected></option>
                 </select>
                 <br>
                 
                 <!--Vaihteisto-->
                 <label for="vaihteisto" class="text-lg p-1">Vaihteisto*</label><br>
-                <select name="vaihteisto" id="vaihteisto" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <select name="vaihteisto" required id="vaihteisto" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
                     <option value=""></option>
                     <option value="Automaatti">Automaatti</option>
                     <option value="Manuaali">Manuaali</option>
@@ -108,7 +132,7 @@ function merkkiMuutettu(event) {
 
                 <!--Vetotapa-->
                 <label for="veto" class="text-lg p-1">Vetotapa*</label><br>
-                <select name="vetotapa" id="veto" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <select name="vetotapa" required id="veto" class="h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
                     <option value="" disabled selected></option>
                     <option value="etuveto">Etuveto</option>
                     <option value="takaveto">Takaveto</option>
@@ -122,28 +146,28 @@ function merkkiMuutettu(event) {
                 
 
                 <!--Moottori tilavuus-->
-                <label for="moottori-tilavuus" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Moottori tilavuus(L)*</label><br>
-                <input type="number" name="moottori-tilavuus" id="moottori-tilavuus" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <label for="moottoritilavuus" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Moottori tilavuus(L)*</label><br>
+                <input type="number" required name="moottoritilavuus" id="moottori-tilavuus" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
 
 
                 <!--Mittarilukema-->
-                <label for="mittari" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Mittarilukema(km)*</label><br>
-                <input type="number" name="mittari" id="mittari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl" step="500">
+                <label for="mittarilukema" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Mittarilukema(km)*</label><br>
+                <input type="number" required name="mittarilukema" id="mittari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl" step="500">
 
 
                 <!--Hinta-->
                 <label for="hinta" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Hinta(€)*</label><br>
-                <input type="number" name="hinta" id="hinta" max="9999999999" min="0" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl" step="50">
+                <input type="number" required name="hinta" id="hinta" max="9999999999" min="0" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl" step="50">
 
 
                 <!--Vuosimalli-->
                 <label for="vuosimalli" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Vuosimalli*</label><br>
-                <input type="number" name="vuosimalli" id="vuosimalli" min="1886" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <input type="number" required name="vuosimalli" id="vuosimalli" min="1886" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
 
 
                 <!--Väri-->
                 <label for="vari" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Väri*</label><br>
-                <select name="vari" id="vari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <select name="vari" required id="vari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
                     <option value="" disabled selected data-color="transparent"></option>
                     <option value="valkoinen" data-color="#ffffff">Valkoinen</option>
                     <option value="musta" data-color="#111111">Musta</option>
@@ -162,7 +186,7 @@ function merkkiMuutettu(event) {
 
             <!--Kunto-->
             <label for="kunto" class="text-lg p-1">Kunto*</label>
-            <select name="kunto" id="kunto" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
+            <select name="kunto" required id="kunto" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
                 <option value="" disabled selected></option>
                 <option value="Erinomainen">Erinomainen</option>
                 <option value="Hyvä">Hyvä</option>
@@ -171,12 +195,12 @@ function merkkiMuutettu(event) {
             </select>
 
             <!--Viimeisin huolto-->
-            <label for="vimHuolt" class="text-lg p-1">Viimeisin huolto</label>
-            <input type="date" name="vimHuolt" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
+            <label for="vimhuolto" class="text-lg p-1">Viimeisin huolto</label>
+            <input type="date" name="vimhuolto" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
 
             <!--Maakunta-->
             <label for="maakunta" class="text-lg p-1">Maakunta*</label>
-            <select name="maakunta" id="maakunta" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
+            <select name="maakunta" required id="maakunta" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
                 <option value="" disabled selected></option>
                 <option value="ahvenanmaa">Ahvenanmaa</option>
                 <option value="etela-karjala">Etelä-Karjala</option>
@@ -200,11 +224,14 @@ function merkkiMuutettu(event) {
             </select>
 
             <!--Osoite-->
-            <label for="Osoite" class="text-lg p-1">Osoite</label>
-            <input type="text" name="Osoite" maxlength="100" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
+            <label for="osoite" class="text-lg p-1">Osoite</label>
+            <input type="text" name="osoite" maxlength="100" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
         </div>
-        <input type="submit" value="Lisää auto" class="bg-white hover:bg-blue-500 hover:text-white border-blue-500 border-5 p-3 xl:w-[75%] max-xl:w-[95%] xl:ml-[12.5%] max-xl:ml-[2.5%] rounded-2xl text-2xl mt-12 hover:scale-102 duration-75 max-xl:bg-blue-500 max-xl:text-white">
+        <input type="submit" value="Lisää auto"  class="bg-white hover:bg-blue-500 hover:text-white border-blue-500 border-5 p-3 xl:w-[75%] max-xl:w-[95%] xl:ml-[12.5%] max-xl:ml-[2.5%] rounded-2xl text-2xl mt-12 hover:scale-102 duration-75 max-xl:bg-blue-500 max-xl:text-white">
 
+        <p v-if="latausViesti" role="status" class="mt-4 text-center">
+            {{ latausViesti }}
+        </p>
 
         </form>
     </div>
