@@ -1,3 +1,7 @@
+//=============================
+//Most of the code from a video
+//Link is https://youtu.be/3l6xzIqAkA8?si=_R4mDIf-aV2ujJt4
+//=============================
 import express from "express"
 import cors from "cors"
 import multer from 'multer'
