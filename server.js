@@ -28,7 +28,7 @@ const upload = multer({
     }
 })
 
-const PORT = '3000' || process.env.PORT
+const PORT = process.env.PORT || 3000
 
 app.post("/upload", upload.single("autokuva"), (req, res) => {
     if (!req.file) {

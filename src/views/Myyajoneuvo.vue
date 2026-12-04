@@ -8,15 +8,62 @@ const latausViesti = ref('')
 
 async function nappi(event) {
     const formData = new FormData(event.currentTarget)
-    
-
-    fetch('/upload', {
-        method: 'POST',
-        body: formData,
+    const vastaus = document.getElementById("vastaus")
+    for (const [type, value] of formData.entries()) {
+        console.log(`${type}:`, value)
+    }
+    const uploadResponse = await fetch('/upload', {
+    method: 'POST',
+    body: formData,
     })
-        .then(res => res.json())
-    .then(data => console.log(data))
-            
+
+    const uploadData = await uploadResponse.json()
+
+    if (!uploadResponse.ok) {
+        throw new Error(uploadData.error || 'Kuvan lataus epäonnistui')
+    }
+
+    try {
+        const apivastaus = await fetch("/Api/api.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                posti: "autolisa",
+                tyyppi: formData.get('tyyppi'),
+                merkki: formData.get('merkki'),
+                malli: formData.get('malli'),
+                vuosimalli: formData.get('vuosimalli'),
+                hinta: formData.get('hinta'),
+                osoite: formData.get('osoite'),
+                kunto: formData.get('kunto'),
+                vimhuolto: formData.get('vimhuolto'),
+                moottoritilavuus: formData.get('moottoritilavuus'),
+                mittarilukema: formData.get('mittarilukema'),
+                vetotapa: formData.get('vetotapa'),
+                vari: formData.get('vari'),
+                lisatieto: formData.get('lisatieto'),
+                vaihteisto: formData.get('vaihteisto'),
+                maakunta: formData.get('maakunta'),
+                kuvanimi: uploadData.imageUrl
+            })
+        });
+
+        const data = await apivastaus.json();
+
+        //virheen ilmoitus
+        if (!apivastaus.ok) {
+            throw new Error(data.message || `API-virhe: ${apivastaus.status}`);
+        }
+
+        alert = data.message
+    } catch (error) {
+        console.error("Auton lisääminen epäonnistui:", error)
+        alert = error instanceof Error
+            ? error.message
+            : "Autoa ei voitu lisätä"
+    }
 
 }
 
@@ -228,11 +275,10 @@ function merkkiMuutettu(event) {
             <input type="text" name="osoite" maxlength="100" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
         </div>
         <input type="submit" value="Lisää auto"  class="bg-white hover:bg-blue-500 hover:text-white border-blue-500 border-5 p-3 xl:w-[75%] max-xl:w-[95%] xl:ml-[12.5%] max-xl:ml-[2.5%] rounded-2xl text-2xl mt-12 hover:scale-102 duration-75 max-xl:bg-blue-500 max-xl:text-white">
+        <br><br>
+        
 
-        <p v-if="latausViesti" role="status" class="mt-4 text-center">
-            {{ latausViesti }}
-        </p>
-
+        
         </form>
     </div>
 </template>
