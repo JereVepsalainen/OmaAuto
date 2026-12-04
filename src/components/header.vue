@@ -82,7 +82,7 @@ const props = defineProps({
         <button
           type="button"
           @click="emit('myyajoneuvo')"
-          class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
+          class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
         >
         <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
           Myy ajoneuvosi
