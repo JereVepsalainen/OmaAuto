@@ -8,12 +8,14 @@ import Rekisteroityminen from './views/Rekisteroityminen.vue'
 import Myyajoneuvo from './views/Myyajoneuvo.vue'
 
 const nykyinenNakyma = ref('etusivu')
+const kirjautunutSahkoposti = ref('')
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
       v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo'"
+      :user-email="kirjautunutSahkoposti"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
       @etusivu="nykyinenNakyma = 'etusivu'"
@@ -23,6 +25,7 @@ const nykyinenNakyma = ref('etusivu')
       <Etusivu v-if="nykyinenNakyma === 'etusivu'" />
       <Kirjautuminen
         v-else-if="nykyinenNakyma === 'kirjautuminen'"
+        @kirjauduttu="kirjautunutSahkoposti = $event"
         @signup="nykyinenNakyma = 'rekisteroityminen'"
         @etusivu="nykyinenNakyma = 'etusivu'"
       />

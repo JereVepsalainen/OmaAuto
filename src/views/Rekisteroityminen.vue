@@ -13,29 +13,123 @@ import oaLogo from '../assets/OA.svg'
     <div class="h-110 w-74 rounded-lg drop-shadow-xl/30 bg-white shadow-xl">
       <p class="text-black text-center"><b>Rekisteröidy</b></p>
 
-      <div class="grid grid-cols-1 text-left">
-        <label for="nimi" class="mt-5 text-sm text-black">
-          <b>Nimi</b>
-        </label>
-        <input id="nimi" type="text" required class="rounded-lg border-1 shadow-xl">
+      <div class="relative mt-5">
+  <input
+    id="etunimi"
+    v-model="etunimi"
+    type="text"
+    placeholder=" "
+    class="peer w-full rounded-lg border-1 px-3 pt-5 pb-2 shadow-xl
+           focus:border-blue-500 focus:outline-none"
+           required
+  >
 
-        <label for="rekisterointi-email" class="mt-5 text-sm text-black">
-          <b>Sähköpostiosoite</b>
-        </label>
-        <input id="rekisterointi-email" type="email" required class="rounded-lg border-1 shadow-xl">
+  <label
+    for="etunimi"
+    class="pointer-events-none absolute left-3 top-1/2 origin-left
+           -translate-y-1/2 text-gray-500 transition-all duration-200
+           peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base
+           peer-focus:top-2 peer-focus:-translate-y-0 peer-focus:text-xs
+           peer-focus:text-blue-600
+           peer-not-placeholder-shown:top-2
+           peer-not-placeholder-shown:-translate-y-0
+           peer-not-placeholder-shown:text-xs"
+  >
+    Etunimi
+  </label>
+</div>
 
-        <label for="rekisterointi-salasana" class="mt-5 text-sm text-gray-600">
-          <b>Salasana</b>
-        </label>
-        <input id="rekisterointi-salasana" type="password" required class="rounded-lg border-1 shadow-xl">
+<div class="relative mt-5">
+  <input
+    id="sukunimi"
+    v-model="sukunimi"
+    type="text"
+    placeholder=" "
+    class="peer w-full rounded-lg border-1 px-3 pt-5 pb-2 shadow-xl
+           focus:border-blue-500 focus:outline-none"
+           required
+  >
 
-        <button type="submit" class="mt-6 min-w-full rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500">
+  <label
+    for="sukunimi"
+    class="pointer-events-none absolute left-3 top-1/2 origin-left
+           -translate-y-1/2 text-gray-500 transition-all duration-200
+           peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base
+           peer-focus:top-2 peer-focus:-translate-y-0 peer-focus:text-xs
+           peer-focus:text-blue-600
+           peer-not-placeholder-shown:top-2
+           peer-not-placeholder-shown:-translate-y-0
+           peer-not-placeholder-shown:text-xs"
+  >
+    Sukunimi
+  </label>
+</div>
+
+        <div class="relative mt-5">
+  <input
+    id="email"
+    v-model="sahkoposti"
+    type="email"
+    placeholder=" "
+    class="peer w-full rounded-lg border-1 px-3 pt-5 pb-2 shadow-xl
+           focus:border-blue-500 focus:outline-none"
+           required
+  >
+
+  <label
+    for="email"
+    class="pointer-events-none absolute left-3 top-1/2 origin-left
+           -translate-y-1/2 text-gray-500 transition-all duration-200
+           peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base
+           peer-focus:top-2 peer-focus:-translate-y-0 peer-focus:text-xs
+           peer-focus:text-blue-600
+           peer-not-placeholder-shown:top-2
+           peer-not-placeholder-shown:-translate-y-0
+           peer-not-placeholder-shown:text-xs"
+  >
+    Sähköpostiosoite
+  </label>
+</div>
+
+        <div class="relative mt-5">
+  <input
+    id="salasana"
+    v-model="salasana"
+    type="password"
+    placeholder=" "
+    class="peer w-full rounded-lg border-1 px-3 pt-5 pb-2 shadow-xl
+           focus:border-blue-500 focus:outline-none"
+           required
+  >
+
+  <label
+    for="salasana"
+    class="pointer-events-none absolute left-3 top-1/2 origin-left
+           -translate-y-1/2 text-gray-500 transition-all duration-200
+           peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base
+           peer-focus:top-2 peer-focus:-translate-y-0 peer-focus:text-xs
+           peer-focus:text-blue-600
+           peer-not-placeholder-shown:top-2
+           peer-not-placeholder-shown:-translate-y-0
+           peer-not-placeholder-shown:text-xs"
+  >
+    Salasana
+  </label>
+</div>
+
+        <button
+          type="submit"
+          class="mt-6 min-w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
+        >
           Rekisteröidy
         </button>
-        <button type="button" @click="emit('login')" class="mt-2 min-w-full rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500">
+        <button
+          type="button"
+          @click="emit('login')"
+          class="mt-3 min-w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition duration-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:bg-blue-100"
+        >
           Siirry kirjautumiseen
         </button>
       </div>
     </div>
-  </div>
 </template>
