@@ -178,13 +178,13 @@ if($metodi === "POST"){
         if(empty($ajoneuvolaji) || empty($merkki) || empty($vuosimalli) || empty($hinta) || empty($kunto) || empty($moottoritilavuus) || empty($mittarilukema) || empty($vetotapa) || empty($vari) || empty($lisatieto) || empty($vaihteisto) || empty($maakunta)){
             vastaus("Pakollinen kenttä ei ole täytetty", 400);
         }
-        if(!is_int($ajoneuvolaji) || !is_int($merkki) || !is_int($vuosimalli) || !is_double($hinta) || !is_string($kunto) || !is_int($moottoritilavuus) || !is_int($mittarilukema) || !is_string($vetotapa) || !is_string($vari) || !is_string($lisatieto) || !is_string($vaihteisto) || !is_string($maakunta) || !is_string($kuva)){
+        if(!ctype_digit($ajoneuvolaji) || !ctype_digit($merkki) || !ctype_digit($vuosimalli) || !is_numeric($hinta) || !is_string($kunto) || !ctype_digit($moottoritilavuus) || !ctype_digit($mittarilukema) || !is_string($vetotapa) || !is_string($vari) || !is_string($lisatieto) || !is_string($vaihteisto) || !is_string($maakunta) || !is_string($kuva)){
             vastaus("Väärä tietotyyppi pakollisille kentälle", 400);
         }
-        if((!empty($malli) && !is_int($malli)) || (!empty($osoite) && !is_string($osoite)) || (!empty($vimhuolto) && datecheck($vimhuolto))){
+        if((!empty($malli) && !ctype_digit($malli)) || (!empty($osoite) && !is_string($osoite)) || (!empty($vimhuolto) && !datecheck($vimhuolto))){
             vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle", 400);
         }
-        if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) <= 100) || strlen($kunto) <= 25 || strlen($vetotapa) <= 30 || strlen($vari) <= 30 || strlen($lisatieto) <= 255 || strlen($vaihteisto) <= 25 || strlen($maakunta) <= 50){
+        if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) > 100) || strlen($kunto) > 25 || strlen($vetotapa) > 30 || strlen($vari) > 30 || strlen($lisatieto) > 255 || strlen($vaihteisto) > 25 || strlen($maakunta) > 50){
             vastaus("Kentässä on liian iso arvo", 400);
         }
         if(!isset($_SESSION["kayttajatunnus"])){
