@@ -2,7 +2,7 @@
 import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
 
-const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'autonakyma'])
 </script>
 
 <template>
@@ -68,6 +68,14 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
         >
         <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
           Myy ajoneuvosi
+        </button>
+        <button
+          type="button"
+          @click="emit('autonakyma')"
+          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
+        >
+        <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
+          Autonäkymä
         </button>
       </div>
 
