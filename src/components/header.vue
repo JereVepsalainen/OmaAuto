@@ -2,9 +2,13 @@
 import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
 
-const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu'])
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout'])
 const props = defineProps({
   userEmail: {
+    type: String,
+    default: '',
+  },
+  userRole: {
     type: String,
     default: '',
   },
@@ -78,6 +82,22 @@ const props = defineProps({
           class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
           {{ props.userEmail.charAt(0).toUpperCase() }}
+        </button>
+        <button
+          v-if="props.userRole === 'admin'"
+          type="button"
+          @click="emit('admin')"
+          class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-semibold text-white"
+        >
+          Hallinta
+        </button>
+        <button
+          v-if="props.userEmail"
+          type="button"
+          @click="emit('logout')"
+          class="rounded-xl border border-red-200 bg-white px-3 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+        >
+          Kirjaudu ulos
         </button>
         <button
           type="button"

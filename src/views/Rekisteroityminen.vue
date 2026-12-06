@@ -1,6 +1,53 @@
 <script setup lang="js">
-const emit = defineEmits(['login'])
 import oaLogo from '../assets/OA.svg'
+import { ref } from 'vue'
+
+const emit = defineEmits(['login', 'etusivu', 'kirjauduttu'])
+
+const etunimi = ref('')
+const sukunimi = ref('')
+const sahkoposti = ref('')
+const salasana = ref('')
+const rekisteroimassa = ref(false)
+const viesti = ref('')
+
+async function rekisteroidy() {
+  viesti.value = ''
+  rekisteroimassa.value = true
+
+  try {
+    const vastaus = await fetch('/Api/api.php', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        posti: 'rekisterointi',
+        etunimi: etunimi.value,
+        sukunimi: sukunimi.value,
+        sahkoposti: sahkoposti.value,
+        salasana: salasana.value,
+      }),
+    })
+
+    const data = await vastaus.json()
+    if (!vastaus.ok) {
+      viesti.value = data.message || 'Rekisteröityminen epäonnistui.'
+      return
+    }
+
+    emit('kirjauduttu', {
+      sahkoposti: sahkoposti.value,
+      rooli: data.rooli || 'kayttaja',
+    })
+    emit('etusivu')
+  } catch (error) {
+    viesti.value = 'Palvelimeen ei saatu yhteyttä.'
+  } finally {
+    rekisteroimassa.value = false
+  }
+}
 </script>
 
 <template>
@@ -10,9 +57,10 @@ import oaLogo from '../assets/OA.svg'
       </button>
       </div>
   <div class="flex items-center justify-center py-14">
-    <div class="h-110 w-74 rounded-lg drop-shadow-xl/30 bg-white shadow-xl">
+    <div class="w-74 rounded-lg drop-shadow-xl/30 bg-white shadow-xl p-4">
       <p class="text-black text-center"><b>Rekisteröidy</b></p>
 
+      <form class="grid grid-cols-1 text-left" @submit.prevent="rekisteroidy">
       <div class="relative mt-5">
   <input
     id="etunimi"
@@ -117,11 +165,16 @@ import oaLogo from '../assets/OA.svg'
   </label>
 </div>
 
+        <p v-if="viesti" role="alert" class="mt-3 text-sm text-red-600">
+          {{ viesti }}
+        </p>
+
         <button
           type="submit"
+          :disabled="rekisteroimassa"
           class="mt-6 min-w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
         >
-          Rekisteröidy
+          {{ rekisteroimassa ? 'Rekisteröidään...' : 'Rekisteröidy' }}
         </button>
         <button
           type="button"
@@ -130,6 +183,7 @@ import oaLogo from '../assets/OA.svg'
         >
           Siirry kirjautumiseen
         </button>
+      </form>
       </div>
     </div>
 </template>

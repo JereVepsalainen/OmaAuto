@@ -34,7 +34,10 @@ async function kirjaudu() {
       return
     }
 
-    emit('kirjauduttu', sahkoposti.value)
+    emit('kirjauduttu', {
+      sahkoposti: sahkoposti.value,
+      rooli: data.rooli || 'kayttaja',
+    })
     emit('etusivu')
   } catch (error) {
     viesti.value = 'Palvelimeen ei saatu yhteyttä.'
