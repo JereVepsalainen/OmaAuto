@@ -6,11 +6,23 @@ import Etusivu from './views/Etusivu.vue'
 import Kirjautuminen from './views/Kirjautuminen.vue'
 import Rekisteroityminen from './views/Rekisteroityminen.vue'
 import Myyajoneuvo from './views/Myyajoneuvo.vue'
+import Autonakyma from './views/TiettyAuto.vue'
 import Admin from './views/Admin.vue'
 
-const nykyinenNakyma = ref('etusivu')
+const nykyinenNakyma = ref(
+  new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
+)
 const kirjautunutSahkoposti = ref('')
 const kayttajanRooli = ref('')
+
+function naytaEtusivu() {
+  const params = new URLSearchParams(window.location.search)
+  params.delete('auto')
+  const query = params.toString()
+  const uusiOsoite = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  window.history.replaceState(null, '', uusiOsoite)
+  nykyinenNakyma.value = 'etusivu'
+}
 
 function paivitaKirjautuminen(kayttaja) {
   kirjautunutSahkoposti.value = kayttaja.sahkoposti
@@ -38,7 +50,7 @@ async function kirjauduUlos() {
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
-      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'admin'"
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin'"
       :user-email="kirjautunutSahkoposti"
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
