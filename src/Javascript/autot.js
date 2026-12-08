@@ -30,6 +30,9 @@ export function initAutot() {
             //Luodaan kaksi näkymää
             if (paikka.classList.contains("grid")) {
 
+                const linkki = document.createElement("a")
+                linkki.href = `/?auto=${encodeURIComponent(auto.autoID)}`
+                linkki.classList.add("block", "text-inherit", "no-underline")
                 const kortti = document.createElement("div");
                 kortti.classList.add("gridview-kortti", "bg-gray-100", "border-gray-150", "border-1", "p-1", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
                 kortti.style.backgroundImage = 'url(' + auto.kuva + ')';
@@ -63,9 +66,14 @@ export function initAutot() {
                 kortti.appendChild(korttikuva);
                 kortti.appendChild(korttitieto);
 
-                paikka.appendChild(kortti);
+                linkki.appendChild(kortti);
+                paikka.appendChild(linkki);
             }
             else {
+                const linkki = document.createElement("a")
+                linkki.href = `/?auto=${encodeURIComponent(auto.autoID)}`
+                linkki.classList.add("block", "text-inherit", "no-underline")
+
                 const kortti = document.createElement("div");
                 kortti.classList.add("bg-gray-100", "mt-2", "p-2", "rounded-lg", "border-gray-150", "border-1", "kortti-using")
                 kortti.classList.add("flex", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
@@ -123,7 +131,8 @@ export function initAutot() {
                 kortti.appendChild(korttiKuva);
                 kortti.appendChild(korttitieto);
 
-                paikka.appendChild(kortti);
+                linkki.appendChild(kortti);
+                paikka.appendChild(linkki);
             }
 
         }

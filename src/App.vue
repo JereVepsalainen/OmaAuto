@@ -43,7 +43,7 @@ async function kirjauduUlos() {
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
-      @etusivu="nykyinenNakyma = 'etusivu'"
+      @etusivu="naytaEtusivu"
       @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
       @admin="nykyinenNakyma = 'admin'"
       @logout="kirjauduUlos"
@@ -54,11 +54,15 @@ async function kirjauduUlos() {
         v-else-if="nykyinenNakyma === 'kirjautuminen'"
         @kirjauduttu="paivitaKirjautuminen"
         @signup="nykyinenNakyma = 'rekisteroityminen'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
       />
       <Myyajoneuvo
         v-else-if="nykyinenNakyma === 'myyajoneuvo'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
+      />
+      <Autonakyma
+        v-else-if="nykyinenNakyma === 'autonakyma'"
+        @etusivu="naytaEtusivu"
       />
       <Admin
         v-else-if="nykyinenNakyma === 'admin'"
@@ -70,6 +74,7 @@ async function kirjauduUlos() {
         @etusivu="nykyinenNakyma = 'etusivu'"
         @kirjauduttu="paivitaKirjautuminen"
       />
+
     </main>
     <Footer v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo'" />
   </div>

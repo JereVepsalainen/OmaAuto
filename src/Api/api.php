@@ -676,6 +676,7 @@ if($metodi === "GET"){
                          Autot.maakunta, Ajoneuvolajit.laji, Merkki.merkki AS merkki,
                          Malli.malli AS malli,
                          CONCAT(Kayttaja.etunimi, ' ', Kayttaja.sukunimi) AS omistaja,
+                         Kayttaja.sahkoposti AS sahkoposti,
                          Autot.kuva
                   FROM Autot
                   LEFT JOIN Ajoneuvolajit ON Autot.ajoneuvolaji = Ajoneuvolajit.ajoneuvolajiID
