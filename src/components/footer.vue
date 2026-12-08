@@ -1,6 +1,6 @@
 <script setup lang="js">
 import { ref } from 'vue'
-import { faCircleCheck, faClipboardList, faMoneyBillWave, faThumbsUp, } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faClipboardList} from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
 
 // Optional: Mobile menu state

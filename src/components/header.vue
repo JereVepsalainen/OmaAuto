@@ -1,8 +1,11 @@
 <script setup lang="js">
 import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout'])
+
+
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout', 'viesti'])
 const props = defineProps({
   userEmail: {
     type: String,
@@ -13,6 +16,32 @@ const props = defineProps({
     default: '',
   },
 })
+const isOpen = ref(false)
+const profiiliRef = ref(null)
+
+function suljeValikkoUlkopuolelta(event) {
+  if (profiiliRef.value && !profiiliRef.value.contains(event.target)) {
+    isOpen.value = false
+  }
+}
+
+function avaaHallinta() {
+  emit('admin')
+  isOpen.value = false
+}
+
+function kirjauduUlos() {
+  emit('logout')
+  isOpen.value = false
+}
+
+function avaaViesti() {
+  emit('viesti')
+  isOpen.value = false
+}
+
+onMounted(() => document.addEventListener('click', suljeValikkoUlkopuolelta))
+onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuolelta))
 </script>
 
 <template>
@@ -70,35 +99,63 @@ const props = defineProps({
           type="button"
           @click="emit('signup')"
           class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
+          
         >
           <font-awesome-icon :icon="faUserPlus" aria-hidden="true" />
           Rekisteröidy
         </button>
-        <button
-          v-else
+        <div v-else ref="profiiliRef" class="relative" @keydown.esc="isOpen = false">
+          <button
           type="button"
           :aria-label="`Kirjautunut käyttäjä: ${props.userEmail}`"
-          :title="props.userEmail"
+          :aria-expanded="isOpen"
+          aria-controls="profile-menu"
+          aria-haspopup="menu"
+          @click="isOpen = !isOpen"
           class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         >
           {{ props.userEmail.charAt(0).toUpperCase() }}
-        </button>
-        <button
-          v-if="props.userRole === 'admin'"
-          type="button"
-          @click="emit('admin')"
-          class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-semibold text-white"
-        >
-          Hallinta
-        </button>
-        <button
-          v-if="props.userEmail"
-          type="button"
-          @click="emit('logout')"
-          class="rounded-xl border border-red-200 bg-white px-3 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
-        >
-          Kirjaudu ulos
-        </button>
+          </button>
+          <div
+            v-if="isOpen"
+            id="profile-menu"
+            class="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
+            role="menu"
+            @click.stop
+          >
+            <div class="border-b border-slate-100 px-3 py-2">
+              <p class="truncate text-sm font-semibold text-slate-900">{{ props.userEmail }}</p>
+              <p class="text-xs text-slate-500">
+                {{ props.userRole === 'kayttaja' ? 'Käyttäjä' : props.userRole === 'admin' ? 'Admin' : props.userRole }}
+              </p>
+            </div>
+            <button
+              v-if="props.userRole === 'admin'"
+              type="button"
+              role="menuitem"
+              @click="avaaHallinta"
+              class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Hallinta
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              @click="avaaViesti"
+              class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Viestit
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              @click="kirjauduUlos"
+              class="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-700 hover:bg-red-50"
+            >
+              Kirjaudu ulos
+            </button>
+          </div>
+        </div>
         <button
           type="button"
           @click="emit('myyajoneuvo')"
@@ -120,7 +177,3 @@ const props = defineProps({
   </header>
 </template>
 
-
-<style scoped>
-/* Add any custom or scoped styling if not using utility classes */
-</style>

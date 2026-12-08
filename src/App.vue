@@ -7,6 +7,7 @@ import Kirjautuminen from './views/Kirjautuminen.vue'
 import Rekisteroityminen from './views/Rekisteroityminen.vue'
 import Myyajoneuvo from './views/Myyajoneuvo.vue'
 import Admin from './views/Admin.vue'
+import Viesti from './views/Viesti.vue'
 
 const nykyinenNakyma = ref('etusivu')
 const kirjautunutSahkoposti = ref('')
@@ -38,7 +39,7 @@ async function kirjauduUlos() {
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
-      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'admin'"
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti'"
       :user-email="kirjautunutSahkoposti"
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
@@ -46,6 +47,7 @@ async function kirjauduUlos() {
       @etusivu="nykyinenNakyma = 'etusivu'"
       @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
       @admin="nykyinenNakyma = 'admin'"
+      @viesti="nykyinenNakyma = 'viesti'"
       @logout="kirjauduUlos"
     />
     <main class="flex-grow">
@@ -64,6 +66,7 @@ async function kirjauduUlos() {
         v-else-if="nykyinenNakyma === 'admin'"
         @etusivu="nykyinenNakyma = 'etusivu'"
       />
+      <Viesti v-else-if="nykyinenNakyma === 'viesti'" />
       <Rekisteroityminen
         v-else
         @login="nykyinenNakyma = 'kirjautuminen'"

@@ -1,6 +1,6 @@
 <script setup lang="js">
 import oaLogo from '../assets/OA.svg'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 
 const emit = defineEmits(['etusivu', 'kirjauduttu'])
 
@@ -8,8 +8,28 @@ const sahkoposti = ref('')
 const salasana = ref('')
 const viesti = ref('')
 const kirjautumassa = ref(false)
+let viestiAjastin = null
+
+function tyhjennaViestiAjastin() {
+  if (viestiAjastin !== null) {
+    clearTimeout(viestiAjastin)
+    viestiAjastin = null
+  }
+}
+
+function naytaViesti(teksti) {
+  tyhjennaViestiAjastin()
+  viesti.value = teksti
+  viestiAjastin = setTimeout(() => {
+    viesti.value = ''
+    viestiAjastin = null
+  }, 4000)
+}
+
+onBeforeUnmount(tyhjennaViestiAjastin)
 
 async function kirjaudu() {
+  tyhjennaViestiAjastin()
   viesti.value = ''
   kirjautumassa.value = true
 
@@ -30,7 +50,7 @@ async function kirjaudu() {
     const data = await vastaus.json()
 
     if (!vastaus.ok) {
-      viesti.value = data.message || 'Kirjautuminen epäonnistui.'
+      naytaViesti(data.message || 'Kirjautuminen epäonnistui.')
       return
     }
 
@@ -40,7 +60,7 @@ async function kirjaudu() {
     })
     emit('etusivu')
   } catch (error) {
-    viesti.value = 'Palvelimeen ei saatu yhteyttä.'
+    naytaViesti('Palvelimeen ei saatu yhteyttä.')
   } finally {
     kirjautumassa.value = false
   }
@@ -48,6 +68,14 @@ async function kirjaudu() {
 </script>
 
 <template>
+  <p
+    v-if="viesti"
+    role="alert"
+    class="fixed right-4 top-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg"
+  >
+    {{ viesti }}
+  </p>
+
   <div class="flex items-center justify-center">
     <button type="button" @click="emit('etusivu')" class="cursor-pointer flex items-center space-x-2 text-medium font-bold">
       <img :src="oaLogo" alt="OmaAuto-logo" class="block h-25 w-30 object-contain" />
@@ -111,10 +139,6 @@ async function kirjaudu() {
   </label>
 </div>
 
-        <p v-if="viesti" role="alert" class="mt-3 text-sm text-red-600">
-          {{ viesti }}
-        </p>
-
         <button
           type="submit"
           :disabled="kirjautumassa"
@@ -129,6 +153,7 @@ async function kirjaudu() {
 
     </div>
     </div>
+    
     
 </template>
 

@@ -184,7 +184,7 @@ onMounted(lataaTiedot)
 
       <div v-if="aktiivinenValilehti === 'kayttajat'" class="overflow-x-auto rounded-xl border bg-white">
         <table class="w-full text-left">
-          <thead class="bg-slate-50 text-sm text-slate-600"><tr><th class="px-4 py-3">Nimi</th><th class="px-4 py-3">Sähköposti</th><th class="px-4 py-3">Aktiivinen</th><th class="px-4 py-3">Toiminto</th></tr></thead>
+          <thead class="bg-slate-50 text-sm text-slate-600"><tr><th class="px-4 py-3">Nimi</th><th class="px-4 py-3">Sähköposti</th><th class="px-4 py-3">Aktiivinen</th><th class="px-4 py-3">Rooli</th><th class="px-4 py-3">Toiminto</th></tr></thead>
           <tbody>
             <tr v-for="kayttaja in kayttajat" :key="kayttaja.kayttajaID" class="border-t">
               <td class="px-4 py-3">{{ kayttaja.etunimi }} {{ kayttaja.sukunimi }}</td>
@@ -195,10 +195,12 @@ onMounted(lataaTiedot)
                 </span>
               </td>
               <td class="px-4 py-3">
+                {{ kayttaja.rooli === 'kayttaja' ? 'käyttäjä' : kayttaja.rooli }}
+              </td>
+              <td class="px-4 py-3">
                 <button v-if="kayttaja.rooli !== 'admin'" type="button" @click="muutaKayttajanTilaa(kayttaja)" :class="Number(kayttaja.aktiivinen) === 1 ? 'text-red-600' : 'text-emerald-700'" class="font-semibold">
                   {{ Number(kayttaja.aktiivinen) === 1 ? 'Deaktivoi' : 'Aktivoi' }}
                 </button>
-                <span v-else class="text-sm text-slate-400">Ylläpitäjä</span>
               </td>
             </tr>
           </tbody>

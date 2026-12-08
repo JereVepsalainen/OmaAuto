@@ -2,10 +2,10 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: db
--- Generation Time: Dec 06, 2026 at 05:16 PM
--- Server version: 8.0.46
--- PHP Version: 8.3.36
+-- Isäntä: db
+-- Luontiaika: 08.12.2026 klo 06:50
+-- Palvelimen versio: 8.0.46
+-- PHP-versio 8.3.36
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,13 +18,16 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `Ajoneuvomyynti`
+-- Tietokanta: `Ajoneuvomyynti`
 --
+CREATE DATABASE Ajoneuvomyynti;
+
+  USE Ajoneuvomyynti;
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `Ajoneuvolajit`
+-- Rakenne taululle `Ajoneuvolajit`
 --
 
 CREATE TABLE `Ajoneuvolajit` (
@@ -35,7 +38,7 @@ CREATE TABLE `Ajoneuvolajit` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `Autot`
+-- Rakenne taululle `Autot`
 --
 
 CREATE TABLE `Autot` (
@@ -64,7 +67,7 @@ CREATE TABLE `Autot` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `Kayttaja`
+-- Rakenne taululle `Kayttaja`
 --
 
 CREATE TABLE `Kayttaja` (
@@ -74,20 +77,21 @@ CREATE TABLE `Kayttaja` (
   `sahkoposti` varchar(100) NOT NULL,
   `salasana` varchar(255) NOT NULL,
   `rooli` varchar(20) NOT NULL DEFAULT 'kayttaja',
-  `aktiivinen` tinyint(1) NOT NULL DEFAULT 1
+  `aktiivinen` tinyint(1) NOT NULL DEFAULT '1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `Kayttaja`
+-- Vedos taulusta `Kayttaja`
 --
 
 INSERT INTO `Kayttaja` (`kayttajaID`, `etunimi`, `sukunimi`, `sahkoposti`, `salasana`, `rooli`, `aktiivinen`) VALUES
-(1, 'Admin', 'Admin', 'admin.ad@gmail.com', '$2y$10$uM3dyp3wSptEiqzB/UDxE.E25bPdAp8HK9.7peJQhTLuHT7hH3YYi', 'admin', 1);
+(1, 'Admin', 'Admin', 'admin.ad@gmail.com', '$2y$10$uM3dyp3wSptEiqzB/UDxE.E25bPdAp8HK9.7peJQhTLuHT7hH3YYi', 'admin', 1),
+(2, 'pasi', 'pasi', 'pasi@gmail.com', '$2y$10$MGZeghsl.0bK/nCOINvUP.u9c0PRCkZZ9he4gU1jiUhECHztl.ncC', 'kayttaja', 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `Malli`
+-- Rakenne taululle `Malli`
 --
 
 CREATE TABLE `Malli` (
@@ -99,7 +103,7 @@ CREATE TABLE `Malli` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `Merkki`
+-- Rakenne taululle `Merkki`
 --
 
 CREATE TABLE `Merkki` (
@@ -112,13 +116,13 @@ CREATE TABLE `Merkki` (
 --
 
 --
--- Indexes for table `Ajoneuvolajit`
+-- Indeksit taulukolle `Ajoneuvolajit`
 --
 ALTER TABLE `Ajoneuvolajit`
   ADD PRIMARY KEY (`AjoneuvolajiID`);
 
 --
--- Indexes for table `Autot`
+-- Indeksit taulukolle `Autot`
 --
 ALTER TABLE `Autot`
   ADD PRIMARY KEY (`autoID`),
@@ -128,20 +132,20 @@ ALTER TABLE `Autot`
   ADD KEY `ajoneuvolaji` (`ajoneuvolaji`);
 
 --
--- Indexes for table `Kayttaja`
+-- Indeksit taulukolle `Kayttaja`
 --
 ALTER TABLE `Kayttaja`
   ADD PRIMARY KEY (`kayttajaID`);
 
 --
--- Indexes for table `Malli`
+-- Indeksit taulukolle `Malli`
 --
 ALTER TABLE `Malli`
   ADD PRIMARY KEY (`malliID`),
   ADD KEY `merkki` (`merkki`);
 
 --
--- Indexes for table `Merkki`
+-- Indeksit taulukolle `Merkki`
 --
 ALTER TABLE `Merkki`
   ADD PRIMARY KEY (`merkkiID`);
@@ -166,7 +170,7 @@ ALTER TABLE `Autot`
 -- AUTO_INCREMENT for table `Kayttaja`
 --
 ALTER TABLE `Kayttaja`
-  MODIFY `kayttajaID` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `kayttajaID` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `Malli`
@@ -181,11 +185,11 @@ ALTER TABLE `Merkki`
   MODIFY `merkkiID` int NOT NULL AUTO_INCREMENT;
 
 --
--- Constraints for dumped tables
+-- Rajoitteet vedostauluille
 --
 
 --
--- Constraints for table `Autot`
+-- Rajoitteet taululle `Autot`
 --
 ALTER TABLE `Autot`
   ADD CONSTRAINT `Autot_ibfk_1` FOREIGN KEY (`omistaja`) REFERENCES `Kayttaja` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -194,7 +198,7 @@ ALTER TABLE `Autot`
   ADD CONSTRAINT `Autot_ibfk_4` FOREIGN KEY (`ajoneuvolaji`) REFERENCES `Ajoneuvolajit` (`AjoneuvolajiID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 --
--- Constraints for table `Malli`
+-- Rajoitteet taululle `Malli`
 --
 ALTER TABLE `Malli`
   ADD CONSTRAINT `Malli_ibfk_1` FOREIGN KEY (`merkki`) REFERENCES `Merkki` (`merkkiID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
