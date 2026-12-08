@@ -7,25 +7,24 @@ import { initAutohaku } from '../Javascript/autot.js'
 const latausViesti = ref('')
 
 async function nappi(event) {
+    latausViesti.value = 'Lisätään autoa...'
     const formData = new FormData(event.currentTarget)
-    const vastaus = document.getElementById("vastaus")
-    for (const [type, value] of formData.entries()) {
-        console.log(`${type}:`, value)
-    }
-    const uploadResponse = await fetch('/upload', {
-    method: 'POST',
-    body: formData,
-    })
-
-    const uploadData = await uploadResponse.json()
-
-    if (!uploadResponse.ok) {
-        throw new Error(uploadData.error || 'Kuvan lataus epäonnistui')
-    }
 
     try {
+        const uploadResponse = await fetch('/upload', {
+            method: 'POST',
+            body: formData,
+        })
+
+        const uploadData = await uploadResponse.json()
+
+        if (!uploadResponse.ok) {
+            throw new Error(uploadData.error || 'Kuvan lataus epäonnistui')
+        }
+
         const apivastaus = await fetch("/Api/api.php", {
             method: "POST",
+            credentials: 'include',
             headers: {
                 "Content-Type": "application/json"
             },
@@ -57,10 +56,15 @@ async function nappi(event) {
             throw new Error(data.message || `API-virhe: ${apivastaus.status}`);
         }
 
-        alert = data.message
+        latausViesti.value = data.message
+        event.currentTarget.reset()
+        kuvakeNakyvissa.value = true
+        merkkimaara.value = 0
+        const kuvapaikka = document.getElementById("kuvaPaikka")
+        if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
     } catch (error) {
         console.error("Auton lisääminen epäonnistui:", error)
-        alert = error instanceof Error
+        latausViesti.value = error instanceof Error
             ? error.message
             : "Autoa ei voitu lisätä"
     }
@@ -115,6 +119,9 @@ function merkkiMuutettu(event) {
 
     <div class="tausta bg-gray-100 h-auto lg:w-[60%] m-auto rounded-3xl p-1 border-3 border-gray-300 mt-6 mb-6">
         <h1 class="text-center">Auton lisäys</h1>
+        <p v-if="latausViesti" role="status" class="mx-auto mb-3 w-[95%] rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-center text-slate-800 xl:w-[75%]">
+            {{ latausViesti }}
+        </p>
         <form action="/upload"
             method="post"
             enctype="multipart/form-data" 

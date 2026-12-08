@@ -6,12 +6,24 @@ import Etusivu from './views/Etusivu.vue'
 import Kirjautuminen from './views/Kirjautuminen.vue'
 import Rekisteroityminen from './views/Rekisteroityminen.vue'
 import Myyajoneuvo from './views/Myyajoneuvo.vue'
+import Autonakyma from './views/TiettyAuto.vue'
 import Admin from './views/Admin.vue'
 import Viesti from './views/Viesti.vue'
 
-const nykyinenNakyma = ref('etusivu')
+const nykyinenNakyma = ref(
+  new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
+)
 const kirjautunutSahkoposti = ref('')
 const kayttajanRooli = ref('')
+
+function naytaEtusivu() {
+  const params = new URLSearchParams(window.location.search)
+  params.delete('auto')
+  const query = params.toString()
+  const uusiOsoite = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  window.history.replaceState(null, '', uusiOsoite)
+  nykyinenNakyma.value = 'etusivu'
+}
 
 function paivitaKirjautuminen(kayttaja) {
   kirjautunutSahkoposti.value = kayttaja.sahkoposti
@@ -39,12 +51,12 @@ async function kirjauduUlos() {
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
-      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti'"
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti'"
       :user-email="kirjautunutSahkoposti"
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
-      @etusivu="nykyinenNakyma = 'etusivu'"
+      @etusivu="naytaEtusivu"
       @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
       @admin="nykyinenNakyma = 'admin'"
       @viesti="nykyinenNakyma = 'viesti'"
@@ -56,11 +68,15 @@ async function kirjauduUlos() {
         v-else-if="nykyinenNakyma === 'kirjautuminen'"
         @kirjauduttu="paivitaKirjautuminen"
         @signup="nykyinenNakyma = 'rekisteroityminen'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
       />
       <Myyajoneuvo
         v-else-if="nykyinenNakyma === 'myyajoneuvo'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
+      />
+      <Autonakyma
+        v-else-if="nykyinenNakyma === 'autonakyma'"
+        @etusivu="naytaEtusivu"
       />
       <Admin
         v-else-if="nykyinenNakyma === 'admin'"
@@ -73,6 +89,7 @@ async function kirjauduUlos() {
         @etusivu="nykyinenNakyma = 'etusivu'"
         @kirjauduttu="paivitaKirjautuminen"
       />
+
     </main>
     <Footer v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo'" />
   </div>

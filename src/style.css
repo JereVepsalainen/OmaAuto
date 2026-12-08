@@ -402,8 +402,11 @@ code {
 }
 
 .gridview-kortti>img {
-  height: 7em;
-  width: auto;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
 }
 
 .range-slider input {

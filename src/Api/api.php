@@ -97,6 +97,7 @@ if($metodi === "POST"){
 
         $_SESSION["sahkoposti"] = $sahkoposti;
         $_SESSION["kayttajatunnus"] = $kayttaja["etunimi"] ." ". $kayttaja["sukunimi"];
+        $_SESSION["kayttajaID"] = (int)$kayttaja["kayttajaID"];
         $rooli = $kayttaja["rooli"] ?? ($sahkoposti === "admin.ad@gmail.com" ? "admin" : "kayttaja");
         $_SESSION["rooli"] = $rooli;
 
@@ -174,6 +175,7 @@ if($metodi === "POST"){
 
         try {
             $sql->execute([$etunimi, $sukunimi, $sahkoposti, $hash]);
+            $kayttajaID = (int)$conn->lastInsertId();
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
             error_log("Käyttäjän rekisteröinti epäonnistui: " . $e->getMessage());
@@ -182,6 +184,7 @@ if($metodi === "POST"){
         session_regenerate_id(true);
         $_SESSION["sahkoposti"] = $sahkoposti;
         $_SESSION["kayttajatunnus"] = $etunimi ." ". $sukunimi;
+        $_SESSION["kayttajaID"] = $kayttajaID;
         $_SESSION["rooli"] = "kayttaja";
         vastaus("Rekisteröityminen onnistui!", 200, ["rooli" => "kayttaja"]);
         
@@ -222,9 +225,12 @@ if($metodi === "POST"){
         if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) > 100) || strlen($kunto) > 25 || strlen($vetotapa) > 30 || strlen($vari) > 30 || strlen($lisatieto) > 255 || strlen($vaihteisto) > 25 || strlen($maakunta) > 50){
             vastaus("Kentässä on liian iso arvo", 400);
         }
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Ensin kirjaudu sisään", 400);
         }
+        $malli = $malli !== "" ? (int)$malli : null;
+        $vimhuolto = $vimhuolto !== "" ? $vimhuolto : null;
+        $osoite = $osoite !== "" ? $osoite : null;
         //==================
 
         $sql = $conn->prepare(
@@ -233,7 +239,7 @@ if($metodi === "POST"){
         );
 
         try {
-            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajatunnus"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva]);
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajaID"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva]);
             vastaus("Auton lisääminen onnistui");
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
@@ -670,6 +676,7 @@ if($metodi === "GET"){
                          Autot.maakunta, Ajoneuvolajit.laji, Merkki.merkki AS merkki,
                          Malli.malli AS malli,
                          CONCAT(Kayttaja.etunimi, ' ', Kayttaja.sukunimi) AS omistaja,
+                         Kayttaja.sahkoposti AS sahkoposti,
                          Autot.kuva
                   FROM Autot
                   LEFT JOIN Ajoneuvolajit ON Autot.ajoneuvolaji = Ajoneuvolajit.ajoneuvolajiID
@@ -727,7 +734,7 @@ if($metodi === "PUT"){
 
     //Autojen muokkaaminen
     if($tarkoitus === "automuokkaus"){
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu ensin sisään", 400);
         }
         $autoID = trim($data["autoid"] ?? -1);
@@ -768,7 +775,7 @@ if($metodi === "PUT"){
         if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) <= 100) || strlen($kunto) <= 25 || strlen($vetotapa) <= 30 || strlen($vari) <= 30 || strlen($lisatieto) <= 255 || strlen($vaihteisto) <= 25 || strlen($maakunta) <= 50){
             vastaus("Kentässä on liian iso arvo", 400);
         }
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Ensin kirjaudu sisään", 400);
         }
         //==================
@@ -798,7 +805,7 @@ if($metodi === "PUT"){
         );
 
         try {
-            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva, $autoID, $_SESSION["kayttajatunnus"]]);
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva, $autoID, $_SESSION["kayttajaID"]]);
             vastaus("Auton päivittäminen onnistui");
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
@@ -867,7 +874,7 @@ if($metodi === "DELETE"){
     if($tarkoitus === "autonPoisto"){
         $autoID = trim($data["autoID"] ?? "");
         
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu sisään ensin", 400);
         }
 
@@ -875,7 +882,7 @@ if($metodi === "DELETE"){
         $sql = $conn->prepare(
                 "SELECT * FROM Autot WHERE omistaja = ? AND autoID = ?"
         );
-            $sql->execute($_SESSION["kayttajatunnus"], $autoID);
+            $sql->execute([$_SESSION["kayttajaID"], $autoID]);
 
         $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
         

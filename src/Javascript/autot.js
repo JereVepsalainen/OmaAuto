@@ -1,4 +1,6 @@
 
+import noCarImg from '../assets/noCarImg.png'
+
 export function initAutot() {
     const paikka = document.getElementById("cars");
     const selectjarj = document.getElementById("selectjarj");
@@ -31,16 +33,17 @@ export function initAutot() {
             if (paikka.classList.contains("grid")) {
 
                 const kortti = document.createElement("div");
-                kortti.classList.add("gridview-kortti", "bg-gray-100", "border-gray-150", "border-1", "p-1", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
-                kortti.style.backgroundImage = 'url(' + auto.kuva + ')';
+                kortti.classList.add("gridview-kortti", "relative", "h-56", "overflow-hidden", "bg-gray-100", "border-gray-150", "border-1", "p-1", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
+
 
                 const korttikuva = document.createElement("img");
                 autokuvacheck(auto.kuva, korttikuva);
+                korttikuva.classList.add("w-full")
 
 
 
                 const korttitieto = document.createElement("div");
-                korttitieto.classList.add("grid", "grid-cols-2", "gap-2", "bg-gray-300/70", "mt-2", "text-sm", "w-[97%]", "m-auto", "p-1", "rounded-xl");
+                korttitieto.classList.add("grid", "grid-cols-2", "gap-2", "bg-gray-300/70", "text-sm", "p-1", "rounded-xl", "absolute", "bottom-2", "left-2", "right-2");
 
 
                 const merkki = document.createElement("p");
@@ -170,16 +173,14 @@ export function initAutot() {
         selectnakyma.removeEventListener('change', nakymaMuuttui);
     };
 
-    async function autokuvacheck(url, kuva) {
-        const vastaus = await fetch(url, { method: 'HEAD' });
+    function autokuvacheck(url, kuva) {
+        kuva.classList.add("m-auto", "rounded-xl", "border-2", "object-contain");
+        kuva.onerror = () => {
+            kuva.onerror = null;
+            kuva.src = noCarImg;
+        };
+        kuva.src = url || noCarImg;
 
-        if (vastaus.ok) {
-            kuva.src = "/src/assets/noCarImg.png";
-        }
-        else {
-            kuva.src = url;
-        }
-        kuva.classList.add("m-auto");
     }
 
 

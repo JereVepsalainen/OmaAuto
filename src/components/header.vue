@@ -164,6 +164,7 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
         <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
           Myy ajoneuvosi
         </button>
+        
       </div>
 
       
