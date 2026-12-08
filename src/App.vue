@@ -6,36 +6,53 @@ import Etusivu from './views/Etusivu.vue'
 import Kirjautuminen from './views/Kirjautuminen.vue'
 import Rekisteroityminen from './views/Rekisteroityminen.vue'
 import Myyajoneuvo from './views/Myyajoneuvo.vue'
-import Autonakyma from './views/TiettyAuto.vue'
+import Admin from './views/Admin.vue'
 
-const nykyinenNakyma = ref(
-  new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
-)
+const nykyinenNakyma = ref('etusivu')
+const kirjautunutSahkoposti = ref('')
+const kayttajanRooli = ref('')
 
-function naytaEtusivu() {
-  const params = new URLSearchParams(window.location.search)
-  params.delete('auto')
-  const query = params.toString()
-  const uusiOsoite = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
-  window.history.replaceState(null, '', uusiOsoite)
-  nykyinenNakyma.value = 'etusivu'
+function paivitaKirjautuminen(kayttaja) {
+  kirjautunutSahkoposti.value = kayttaja.sahkoposti
+  kayttajanRooli.value = kayttaja.rooli
+}
+
+async function kirjauduUlos() {
+  try {
+    await fetch('/Api/api.php', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ posti: 'kirjauduulos' }),
+    })
+  } finally {
+    kirjautunutSahkoposti.value = ''
+    kayttajanRooli.value = ''
+    nykyinenNakyma.value = 'etusivu'
+  }
 }
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
-      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma'"
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'admin'"
+      :user-email="kirjautunutSahkoposti"
+      :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
       @etusivu="naytaEtusivu"
       @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
-      @autonakyma="nykyinenNakyma = 'autonakyma'"
+      @admin="nykyinenNakyma = 'admin'"
+      @logout="kirjauduUlos"
     />
     <main class="flex-grow">
       <Etusivu v-if="nykyinenNakyma === 'etusivu'" />
       <Kirjautuminen
         v-else-if="nykyinenNakyma === 'kirjautuminen'"
+        @kirjauduttu="paivitaKirjautuminen"
         @signup="nykyinenNakyma = 'rekisteroityminen'"
         @etusivu="naytaEtusivu"
       />
@@ -47,10 +64,15 @@ function naytaEtusivu() {
         v-else-if="nykyinenNakyma === 'autonakyma'"
         @etusivu="naytaEtusivu"
       />
+      <Admin
+        v-else-if="nykyinenNakyma === 'admin'"
+        @etusivu="nykyinenNakyma = 'etusivu'"
+      />
       <Rekisteroityminen
         v-else
         @login="nykyinenNakyma = 'kirjautuminen'"
         @etusivu="nykyinenNakyma = 'etusivu'"
+        @kirjauduttu="paivitaKirjautuminen"
       />
 
     </main>

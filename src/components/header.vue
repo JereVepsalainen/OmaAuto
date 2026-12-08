@@ -2,7 +2,17 @@
 import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
 
-const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'autonakyma'])
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout'])
+const props = defineProps({
+  userEmail: {
+    type: String,
+    default: '',
+  },
+  userRole: {
+    type: String,
+    default: '',
+  },
+})
 </script>
 
 <template>
@@ -20,6 +30,7 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'autonaky
         <div class="md:flex">
           <div class="md:shrink-0">
         <button
+          v-if="!props.userEmail"
           type="button"
           @click="emit('etusivu')"
           class="text-gray-700 hover:text-blue-600"
@@ -46,25 +57,52 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'autonaky
       <!-- Action Buttons -->
       <div class="flex items-center gap-2">
         <button
+          v-if="!props.userEmail"
           type="button"
           @click="emit('login')"
-          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
+          class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
         >
           <font-awesome-icon :icon="faRightToBracket" aria-hidden="true" />
           Kirjaudu
         </button>
         <button
+          v-if="!props.userEmail"
           type="button"
           @click="emit('signup')"
-          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
+          class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
         >
           <font-awesome-icon :icon="faUserPlus" aria-hidden="true" />
           Rekisteröidy
         </button>
         <button
+          v-else
+          type="button"
+          :aria-label="`Kirjautunut käyttäjä: ${props.userEmail}`"
+          :title="props.userEmail"
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          {{ props.userEmail.charAt(0).toUpperCase() }}
+        </button>
+        <button
+          v-if="props.userRole === 'admin'"
+          type="button"
+          @click="emit('admin')"
+          class="rounded-xl bg-slate-900 px-3 py-3 text-sm font-semibold text-white"
+        >
+          Hallinta
+        </button>
+        <button
+          v-if="props.userEmail"
+          type="button"
+          @click="emit('logout')"
+          class="rounded-xl border border-red-200 bg-white px-3 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+        >
+          Kirjaudu ulos
+        </button>
+        <button
           type="button"
           @click="emit('myyajoneuvo')"
-          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
+          class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
         >
         <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
           Myy ajoneuvosi

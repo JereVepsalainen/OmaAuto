@@ -1,6 +1,50 @@
 <script setup lang="js">
-const emit = defineEmits(['etusivu'])
 import oaLogo from '../assets/OA.svg'
+import { ref } from 'vue'
+
+const emit = defineEmits(['etusivu', 'kirjauduttu'])
+
+const sahkoposti = ref('')
+const salasana = ref('')
+const viesti = ref('')
+const kirjautumassa = ref(false)
+
+async function kirjaudu() {
+  viesti.value = ''
+  kirjautumassa.value = true
+
+  try {
+    const vastaus = await fetch('/Api/api.php', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        posti: 'kirjaudu',
+        sahkoposti: sahkoposti.value,
+        salasana: salasana.value,
+      }),
+    })
+
+    const data = await vastaus.json()
+
+    if (!vastaus.ok) {
+      viesti.value = data.message || 'Kirjautuminen epäonnistui.'
+      return
+    }
+
+    emit('kirjauduttu', {
+      sahkoposti: sahkoposti.value,
+      rooli: data.rooli || 'kayttaja',
+    })
+    emit('etusivu')
+  } catch (error) {
+    viesti.value = 'Palvelimeen ei saatu yhteyttä.'
+  } finally {
+    kirjautumassa.value = false
+  }
+}
 </script>
 
 <template>
@@ -13,20 +57,72 @@ import oaLogo from '../assets/OA.svg'
       <div class="rounded-lg bg-white drop-shadow-xl/30 w-74 h-110">
       <p class="text-black text-center"><b>Kirjaudu sisään</b></p>
       
-      <div class="grid grid-cols-1 text-left">
+      <form class="grid grid-cols-1 text-left" @submit.prevent="kirjaudu">
         
-      <label for="email" class="text-sm text-black mt-5">
-        <b>Sähköpostiosoite</b>
-      </label>
-    <input id="email" type="email" required class="rounded-lg shadow-xl border-1">
-    <label for="salasana" class="text-sm text-black mt-5">
-      <b>Salasana</b>
-    </label>
-    <input id="salasana" type="password" required class=" rounded-lg shadow-xl border-1">
-    <button type="submit" class="mt-6 min-w-full rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-100 hover:bg-indigo-500">
-      Kirjaudu
-    </button>
-      </div>
+        <div class="relative mt-5">
+  <input
+    id="email"
+    v-model="sahkoposti"
+    type="email"
+    placeholder=" "
+    class="peer w-full rounded-lg border-1 px-3 pt-5 pb-2 shadow-xl
+           focus:border-blue-500 focus:outline-none"
+           required
+  >
+
+  <label
+    for="email"
+    class="pointer-events-none absolute left-3 top-1/2 origin-left
+           -translate-y-1/2 text-gray-500 transition-all duration-200
+           peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base
+           peer-focus:top-2 peer-focus:-translate-y-0 peer-focus:text-xs
+           peer-focus:text-blue-600
+           peer-not-placeholder-shown:top-2
+           peer-not-placeholder-shown:-translate-y-0
+           peer-not-placeholder-shown:text-xs"
+  >
+    Sähköpostiosoite
+  </label>
+</div>
+
+        <div class="relative mt-5">
+  <input
+    id="salasana"
+    v-model="salasana"
+    type="password"
+    placeholder=" "
+    class="peer w-full rounded-lg border-1 px-3 pt-5 pb-2 shadow-xl
+           focus:border-blue-500 focus:outline-none"
+           required
+  >
+
+  <label
+    for="salasana"
+    class="pointer-events-none absolute left-3 top-1/2 origin-left
+           -translate-y-1/2 text-gray-500 transition-all duration-200
+           peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base
+           peer-focus:top-2 peer-focus:-translate-y-0 peer-focus:text-xs
+           peer-focus:text-blue-600
+           peer-not-placeholder-shown:top-2
+           peer-not-placeholder-shown:-translate-y-0
+           peer-not-placeholder-shown:text-xs"
+  >
+    Salasana
+  </label>
+</div>
+
+        <p v-if="viesti" role="alert" class="mt-3 text-sm text-red-600">
+          {{ viesti }}
+        </p>
+
+        <button
+          type="submit"
+          :disabled="kirjautumassa"
+          class="mt-6 min-w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0"
+        >
+          {{ kirjautumassa ? 'Kirjaudutaan...' : 'Kirjaudu' }}
+        </button>
+      </form>
     
 
       
@@ -35,3 +131,4 @@ import oaLogo from '../assets/OA.svg'
     </div>
     
 </template>
+

@@ -10,8 +10,7 @@ ini_set('session.use_trans_sid', 0);
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
-    'domain' => 'example.com',
-    'secure' => true,
+    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     'httponly' => true,
     'samesite' => 'Lax'
 ]);
@@ -28,6 +27,12 @@ function vastaus($teksti, $koodi = 200, $extra = []) {
         JSON_UNESCAPED_UNICODE
     );
     exit;
+}
+//Funktio tarkistaa onko käyttäjä ylläpitäjä
+function onYllapitaja() {
+    return isset($_SESSION["rooli"])
+        && $_SESSION["rooli"] === "admin"
+        && isset($_SESSION["sahkoposti"]);
 }
 
 try {
@@ -75,20 +80,47 @@ if($metodi === "POST"){
         $sql = $conn->prepare(
                 "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
         );
-            $sql->execute($sahkoposti);
+            $sql->execute([$sahkoposti]);
 
-        $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
+        $kayttaja = $sql->fetch(PDO::FETCH_ASSOC);
         
         if(!$kayttaja){
             vastaus("Sähköpostia ei löydy", 400);
         }
 
-        password_verify($salasana, $kayttaja["salasana"]);
+        if(!password_verify($salasana, $kayttaja["salasana"])){
+            vastaus("Sähköposti tai salasana on väärä", 401);
+        }
+        if(isset($kayttaja["aktiivinen"]) && (int)$kayttaja["aktiivinen"] !== 1){
+            vastaus("Käyttäjätili on deaktivoitu", 403);
+        }
 
         $_SESSION["sahkoposti"] = $sahkoposti;
         $_SESSION["kayttajatunnus"] = $kayttaja["etunimi"] ." ". $kayttaja["sukunimi"];
+        $_SESSION["kayttajaID"] = (int)$kayttaja["kayttajaID"];
+        $rooli = $kayttaja["rooli"] ?? ($sahkoposti === "admin.ad@gmail.com" ? "admin" : "kayttaja");
+        $_SESSION["rooli"] = $rooli;
 
-        vastaus("Kirjautuminen onnistui", 400);
+        session_regenerate_id(true);
+        vastaus("Kirjautuminen onnistui", 200, ["rooli" => $rooli]);
+    }
+
+    //Käyttäjän uloskirjautuminen
+    elseif($tarkoitus === "kirjauduulos"){
+        $_SESSION = [];
+
+        if(isset($_COOKIE[session_name()])){
+            setcookie(session_name(), "", [
+                "expires" => time() - 3600,
+                "path" => "/",
+                "secure" => isset($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off",
+                "httponly" => true,
+                "samesite" => "Lax",
+            ]);
+        }
+
+        session_destroy();
+        vastaus("Uloskirjautuminen onnistui");
     }
 
     //Käyttäjä rekisteröinti
@@ -106,14 +138,17 @@ if($metodi === "POST"){
         //===============
 
         //inputit
-        if(strlen($etunimi) <= 50 || !is_string($etunimi)){
-            vastaus("etunimi max pituus on 50 merkkiä", 400);
+        if(!is_string($etunimi) || strlen($etunimi) === 0 || strlen($etunimi) > 50){
+            vastaus("Etunimen pituus on 1-50 merkkiä", 400);
         }
-        if(strlen($sukunimi) <= 80 || !is_string($sukunimi)){
-            vastaus("sukunimi max pituus on 80 merkkiä", 400);
+        if(!is_string($sukunimi) || strlen($sukunimi) === 0 || strlen($sukunimi) > 80){
+            vastaus("Sukunimen pituus on 1-80 merkkiä", 400);
         }
-        if(strlen($sahkoposti) <= 100 || !is_string($sahkoposti)){
-            vastaus("sähköposti max pituus on 100 merkkiä", 400);
+        if(!is_string($sahkoposti) || strlen($sahkoposti) === 0 || strlen($sahkoposti) > 100 || !filter_var($sahkoposti, FILTER_VALIDATE_EMAIL)){
+            vastaus("Anna kelvollinen sähköpostiosoite", 400);
+        }
+        if(!is_string($salasana) || strlen($salasana) < 8){
+            vastaus("Salasanan pitää olla vähintään 8 merkkiä", 400);
         }
 
 
@@ -134,12 +169,13 @@ if($metodi === "POST"){
         $hash = password_hash($salasana, PASSWORD_DEFAULT);
 
         $sql = $conn->prepare(
-            "INSERT INTO Kayttaja (etunimi, sukunimi, sahkoposti, salasana)
-             VALUES (?, ?, ?, ?)"
+            "INSERT INTO Kayttaja (etunimi, sukunimi, sahkoposti, salasana, rooli)
+             VALUES (?, ?, ?, ?, 'kayttaja')"
         );
 
         try {
             $sql->execute([$etunimi, $sukunimi, $sahkoposti, $hash]);
+            $kayttajaID = (int)$conn->lastInsertId();
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
             error_log("Käyttäjän rekisteröinti epäonnistui: " . $e->getMessage());
@@ -148,7 +184,9 @@ if($metodi === "POST"){
         session_regenerate_id(true);
         $_SESSION["sahkoposti"] = $sahkoposti;
         $_SESSION["kayttajatunnus"] = $etunimi ." ". $sukunimi;
-        vastaus("Rekisteröityminen onnistui!");
+        $_SESSION["kayttajaID"] = $kayttajaID;
+        $_SESSION["rooli"] = "kayttaja";
+        vastaus("Rekisteröityminen onnistui!", 200, ["rooli" => "kayttaja"]);
         
     }
 
@@ -187,9 +225,12 @@ if($metodi === "POST"){
         if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) > 100) || strlen($kunto) > 25 || strlen($vetotapa) > 30 || strlen($vari) > 30 || strlen($lisatieto) > 255 || strlen($vaihteisto) > 25 || strlen($maakunta) > 50){
             vastaus("Kentässä on liian iso arvo", 400);
         }
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Ensin kirjaudu sisään", 400);
         }
+        $malli = $malli !== "" ? (int)$malli : null;
+        $vimhuolto = $vimhuolto !== "" ? $vimhuolto : null;
+        $osoite = $osoite !== "" ? $osoite : null;
         //==================
 
         $sql = $conn->prepare(
@@ -198,7 +239,7 @@ if($metodi === "POST"){
         );
 
         try {
-            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajatunnus"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva]);
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajaID"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva]);
             vastaus("Auton lisääminen onnistui");
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
@@ -245,6 +286,118 @@ if($metodi === "POST"){
         }
     }
 
+    //Admin-näkymän tiedot
+    elseif($tarkoitus === "admintiedot"){
+        if(!onYllapitaja()){
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 403);
+        }
+
+        $tyypit = $conn->query(
+            "SELECT AjoneuvolajiID, laji FROM Ajoneuvolajit ORDER BY laji"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $merkit = $conn->query(
+            "SELECT merkkiID, merkki FROM Merkki ORDER BY merkki"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $mallit = $conn->query(
+            "SELECT Malli.malliID, Malli.malli, Malli.merkki,
+                    Merkki.merkki AS merkinNimi
+             FROM Malli
+             LEFT JOIN Merkki ON Malli.merkki = Merkki.merkkiID
+             ORDER BY Merkki.merkki, Malli.malli"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $kayttajat = $conn->query(
+            "SELECT kayttajaID, etunimi, sukunimi, sahkoposti, rooli, aktiivinen
+             FROM Kayttaja
+             ORDER BY kayttajaID DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $autot = $conn->query(
+            "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta,
+                    Autot.kauppatila, Merkki.merkki AS merkkiteksti,
+                    Malli.malli AS malliteksti
+             FROM Autot
+             LEFT JOIN Merkki ON Autot.merkki = Merkki.merkkiID
+             LEFT JOIN Malli ON Autot.malli = Malli.malliID
+             ORDER BY Autot.autoID DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        vastaus("Admin-tiedot haettu", 200, [
+            "tyypit" => $tyypit,
+            "merkit" => $merkit,
+            "mallit" => $mallit,
+            "kayttajat" => $kayttajat,
+            "autot" => $autot,
+        ]);
+    }
+
+    //Käyttäjätilin aktivointi ja deaktivointi
+    elseif($tarkoitus === "adminKayttajaTila"){
+        if(!onYllapitaja()){
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 403);
+        }
+
+        $id = filter_var($data["kayttajaID"] ?? null, FILTER_VALIDATE_INT);
+        $aktiivinen = $data["aktiivinen"] ?? null;
+        if($id === false || $id < 1 || !in_array($aktiivinen, [0, 1, "0", "1"], true)){
+            vastaus("Virheelliset käyttäjätilin tiedot", 400);
+        }
+
+        $kayttajaHaku = $conn->prepare(
+            "SELECT sahkoposti, rooli FROM Kayttaja WHERE kayttajaID = ?"
+        );
+        $kayttajaHaku->execute([$id]);
+        $kayttaja = $kayttajaHaku->fetch(PDO::FETCH_ASSOC);
+        if(!$kayttaja){
+            vastaus("Käyttäjää ei löytynyt", 404);
+        }
+        if($kayttaja["rooli"] === "admin"){
+            vastaus("Ylläpitäjätiliä ei voi deaktivoida tästä näkymästä", 403);
+        }
+
+        $sql = $conn->prepare(
+            "UPDATE Kayttaja SET aktiivinen = ? WHERE kayttajaID = ?"
+        );
+        $sql->execute([(int)$aktiivinen, $id]);
+        vastaus((int)$aktiivinen === 1 ? "Käyttäjä aktivoitu" : "Käyttäjä deaktivoitu");
+    }
+
+    //Admin-näkymän poisto
+    elseif($tarkoitus === "adminpoisto"){
+        if(!onYllapitaja()){
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 403);
+        }
+
+        $tyyppi = trim($data["tyyppi"] ?? "");
+        $id = filter_var($data["id"] ?? null, FILTER_VALIDATE_INT);
+
+        if($id === false || $id < 1){
+            vastaus("Virheellinen tunniste", 400);
+        }
+
+        $poistot = [
+            "tyyppi" => ["DELETE FROM Ajoneuvolajit WHERE AjoneuvolajiID = ?", "Ajoneuvolaji"],
+            "merkki" => ["DELETE FROM Merkki WHERE merkkiID = ?", "Merkki"],
+            "malli" => ["DELETE FROM Malli WHERE malliID = ?", "Malli"],
+            "auto" => ["DELETE FROM Autot WHERE autoID = ?", "Ajoneuvo"],
+        ];
+
+        if(!isset($poistot[$tyyppi])){
+            vastaus("Tuntematon poistotyyppi", 400);
+        }
+
+        try{
+            $sql = $conn->prepare($poistot[$tyyppi][0]);
+            $sql->execute([$id]);
+            vastaus($poistot[$tyyppi][1] . " poistettu");
+        } catch(PDOException $e){
+            error_log("Admin-poisto epäonnistui: " . $e->getMessage());
+            vastaus("Poisto epäonnistui. Kohde voi olla käytössä muualla.", 409);
+        }
+    }
+
     //===============
     //Admin toiminnat
     //===============
@@ -259,7 +412,7 @@ if($metodi === "POST"){
         if(!is_string($tyyppi)){
             vastaus("Tyypin tietotyyppi on väärä", 400);
         }
-        if(strlen($tyyppi) <= 80){
+        if(strlen($tyyppi) > 80){
             vastaus("Tyypin max pituus on 80");
         }
         if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
@@ -293,7 +446,7 @@ if($metodi === "POST"){
         if(!is_string($merkki)){
             vastaus("merkin tietotyyppi on väärä", 400);
         }
-        if(strlen($merkki) <= 80){
+        if(strlen($merkki) > 80){
             vastaus("merkin max pituus on 80");
         }
         if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
@@ -328,14 +481,14 @@ if($metodi === "POST"){
         if(!is_string($malli) && !is_int($merkki)){
             vastaus("mallin kentän tietotyyppi on väärä", 400);
         }
-        if(strlen($malli) <= 50){
+        if(strlen($malli) > 50){
             vastaus("mallin max pituus on 50");
         }
         if(isset($_SESSION["sahkoposti"]) && $_SESSION["sahkoposti"] == "admin.ad@gmail.com"){
 
             $sql = $conn->prepare(
                 "INSERT INTO Malli (malli, merkki)
-                VALUES (?)"
+                VALUES (?, ?)"
             );
 
             try {
@@ -581,7 +734,7 @@ if($metodi === "PUT"){
 
     //Autojen muokkaaminen
     if($tarkoitus === "automuokkaus"){
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu ensin sisään", 400);
         }
         $autoID = trim($data["autoid"] ?? -1);
@@ -622,7 +775,7 @@ if($metodi === "PUT"){
         if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) <= 100) || strlen($kunto) <= 25 || strlen($vetotapa) <= 30 || strlen($vari) <= 30 || strlen($lisatieto) <= 255 || strlen($vaihteisto) <= 25 || strlen($maakunta) <= 50){
             vastaus("Kentässä on liian iso arvo", 400);
         }
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Ensin kirjaudu sisään", 400);
         }
         //==================
@@ -652,7 +805,7 @@ if($metodi === "PUT"){
         );
 
         try {
-            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva, $autoID, $_SESSION["kayttajatunnus"]]);
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva, $autoID, $_SESSION["kayttajaID"]]);
             vastaus("Auton päivittäminen onnistui");
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
@@ -721,7 +874,7 @@ if($metodi === "DELETE"){
     if($tarkoitus === "autonPoisto"){
         $autoID = trim($data["autoID"] ?? "");
         
-        if(!isset($_SESSION["kayttajatunnus"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu sisään ensin", 400);
         }
 
@@ -729,7 +882,7 @@ if($metodi === "DELETE"){
         $sql = $conn->prepare(
                 "SELECT * FROM Autot WHERE omistaja = ? AND autoID = ?"
         );
-            $sql->execute($_SESSION["kayttajatunnus"], $autoID);
+            $sql->execute([$_SESSION["kayttajaID"], $autoID]);
 
         $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
         
