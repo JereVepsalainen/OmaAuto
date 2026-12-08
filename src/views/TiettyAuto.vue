@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
             <!--tiedot-->
             <div class="tiedot border border-slate-200 bg-neutral-50 p-4 shadow-sm xl:w-[100%] max-xl:w-[100%] m-auto h-auto rounded-xl p-1 mt-4 grid grid-cols-2 gap-4">
                 <h2>Tiedot</h2>
-                <div class="vasen row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-3xl hover:scale-101 duration-300 p-2">
+                <div class="vasen row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-xl hover:scale-101 duration-300 p-2">
 
                     <h2 class="max-sm:text-base!">Ajoneuvo: </h2>
                     <h2 class="max-sm:text-base!">Korimalli: </h2>
@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
 
 
                 </div>
-                <div class="oikea row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-3xl hover:scale-101 duration-300 p-2">
+                <div class="oikea row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-xl hover:scale-101 duration-300 p-2">
                     <h2 class="max-sm:text-base!">Hinta:</h2>
                     <h2 class="max-sm:text-base!">Maakunta:</h2>
                     <h2 class="max-sm:text-base!">Omistaja:</h2>
@@ -91,14 +91,14 @@ onBeforeUnmount(() => {
             <div class="tiedot border border-slate-200 bg-neutral-50 p-4 shadow-sm xl:w-[100%] max-xl:w-[100%] m-auto h-auto rounded-xl p-1 mt-4 xl:grid grid-cols-2 gap-4">
                 <h2>Tekniset tiedot</h2>
 
-                <div class="vasen row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-3xl hover:scale-101 duration-300 p-2">
+                <div class="vasen row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-xl hover:scale-101 duration-300 p-2">
                     <h2 class="max-2xl:text-base!">Mittarilukema(km):</h2>
                     <h2 class="max-2xl:text-base!">moottoritilavuus(L):</h2>
                     <h2 class="max-2xl:text-base!">Viimeisin huolto:</h2>
                 </div>
 
 
-                <div class="oikea row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-3xl hover:scale-101 duration-300 p-2 max-xl:mt-3">
+                <div class="oikea row-start-2 bg-mauve-200 shadow-lg/20 w-full rounded-xl hover:scale-101 duration-300 p-2 max-xl:mt-3">
                     <h2 class="max-2xl:text-base!">Vetotapa:</h2>
                     <h2 class="max-2xl:text-base!">Vaihteisto:</h2>
                     <h2 class="max-2xl:text-base!">Julkaisupäivä:</h2>
