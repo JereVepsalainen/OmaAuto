@@ -1,8 +1,5 @@
-export function initAutot() {
-
-    const siivoaHaku = initAutohaku();
-
-    async function naytaautot(params = new URLSearchParams(window.location.search)) {
+export function initTiettyAuto() {
+    async function naytaAuto(params = new URLSearchParams(window.location.search)) {
         params.set("haku", "autotieto");
 
         const autovastaus = await fetch(`/Api/api.php?${params.toString()}`);
@@ -13,7 +10,15 @@ export function initAutot() {
 
         const auto = await autovastaus.json();
 
+        if (!Array.isArray(auto) || auto.length === 0) {
+            throw new Error("Autoa ei löytynyt.");
+        }
+
         for (const info of auto) {
+
+            //kuva
+            const kuvapaikka = document.getElementById("kuvaPaikka")
+            kuvapaikka.src = info.kuva
 
             //lisatieto
             const lisatieto = document.getElementById("lisatieto")
@@ -25,11 +30,11 @@ export function initAutot() {
 
             //mittari
             const ESmittari = document.getElementById("ESmittari")
-            ESmittari.textContent = info.mittarilukema
+            ESmittari.textContent = info.mittarilukema + " km"
 
             //moottoritilavuus
             const ESmoottori = document.getElementById("ESmoottori")
-            ESmoottori.textContent = info.moottoritilavuus
+            ESmoottori.textContent = info.moottoritilavuus + " L"
 
             //vuosimalli
             const ESvuosi = document.getElementById("ESvuosi")
@@ -94,11 +99,11 @@ export function initAutot() {
 
             //mittari
             const mittari = document.getElementById("mittari")
-            mittari.textContent = "Mittarilukema(km): " + info.mittarilukema
+            mittari.textContent = "Mittarilukema: " + info.mittarilukema + " km"
 
             //moottori
             const moottori = document.getElementById("moottori")
-            moottori.textContent = "moottoritilavuus(L): " + info.moottoritilavuus
+            moottori.textContent = "moottoritilavuus: " + info.moottoritilavuus + " L"
 
             //huolto
             const huolto = document.getElementById("huolto")
@@ -116,8 +121,26 @@ export function initAutot() {
             const julk = document.getElementById("julk")
             julk.textContent = "Julkaisupäivä: " + info.julkpaiva
 
+            //======
+
+            //=======
+            //AlaKäyttäjä osio
+            //=======
+
+            //nimi
+            const nimi = document.getElementById("nimi")
+            nimi.textContent = "Nimi: " + info.omistaja
+
+            //Sähköposti
+            const sahko = document.getElementById("ala-sahkoposti")
+            sahko.textContent = "Sähköposti: " + info.sahkoposti
+
         }
     }
+
+    naytaAuto().catch(error => {
+        console.error("Auton tietojen lataaminen epäonnistui:", error)
+    })
 }
 
 

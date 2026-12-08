@@ -8,7 +8,18 @@ import Rekisteroityminen from './views/Rekisteroityminen.vue'
 import Myyajoneuvo from './views/Myyajoneuvo.vue'
 import Autonakyma from './views/TiettyAuto.vue'
 
-const nykyinenNakyma = ref('etusivu')
+const nykyinenNakyma = ref(
+  new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
+)
+
+function naytaEtusivu() {
+  const params = new URLSearchParams(window.location.search)
+  params.delete('auto')
+  const query = params.toString()
+  const uusiOsoite = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  window.history.replaceState(null, '', uusiOsoite)
+  nykyinenNakyma.value = 'etusivu'
+}
 </script>
 
 <template>
@@ -17,7 +28,7 @@ const nykyinenNakyma = ref('etusivu')
       v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma'"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
-      @etusivu="nykyinenNakyma = 'etusivu'"
+      @etusivu="naytaEtusivu"
       @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
       @autonakyma="nykyinenNakyma = 'autonakyma'"
     />
@@ -26,15 +37,15 @@ const nykyinenNakyma = ref('etusivu')
       <Kirjautuminen
         v-else-if="nykyinenNakyma === 'kirjautuminen'"
         @signup="nykyinenNakyma = 'rekisteroityminen'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
       />
       <Myyajoneuvo
         v-else-if="nykyinenNakyma === 'myyajoneuvo'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
       />
       <Autonakyma
         v-else-if="nykyinenNakyma === 'autonakyma'"
-        @etusivu="nykyinenNakyma = 'etusivu'"
+        @etusivu="naytaEtusivu"
       />
       <Rekisteroityminen
         v-else

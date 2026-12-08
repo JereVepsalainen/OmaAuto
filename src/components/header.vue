@@ -69,14 +69,7 @@ const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'autonaky
         <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
           Myy ajoneuvosi
         </button>
-        <button
-          type="button"
-          @click="emit('autonakyma')"
-          class="rounded-full bg-blue-500 px-2 py-2 text-sm font-medium text-white transition duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 hover:bg-indigo-500"
-        >
-        <font-awesome-icon :icon="faEuroSign" aria-hidden="true" />
-          Autonäkymä
-        </button>
+        
       </div>
 
       
