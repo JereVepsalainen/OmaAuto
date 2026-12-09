@@ -9,6 +9,7 @@ import Myyajoneuvo from './views/Myyajoneuvo.vue'
 import Autonakyma from './views/TiettyAuto.vue'
 import Admin from './views/Admin.vue'
 import Viesti from './views/Viesti.vue'
+import Profiili from './views/profiili.vue'
 
 const nykyinenNakyma = ref(
   new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
@@ -51,7 +52,7 @@ async function kirjauduUlos() {
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
-      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti'"
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti' || nykyinenNakyma === 'profiili'"
       :user-email="kirjautunutSahkoposti"
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
@@ -61,6 +62,7 @@ async function kirjauduUlos() {
       @admin="nykyinenNakyma = 'admin'"
       @viesti="nykyinenNakyma = 'viesti'"
       @logout="kirjauduUlos"
+      @profiili="nykyinenNakyma = 'profiili'"
     />
     <main class="flex-grow">
       <Etusivu v-if="nykyinenNakyma === 'etusivu'" />
@@ -83,6 +85,7 @@ async function kirjauduUlos() {
         @etusivu="nykyinenNakyma = 'etusivu'"
       />
       <Viesti v-else-if="nykyinenNakyma === 'viesti'" />
+      <Profiili v-else-if="nykyinenNakyma === 'profiili'" />
       <Rekisteroityminen
         v-else
         @login="nykyinenNakyma = 'kirjautuminen'"

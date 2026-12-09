@@ -5,7 +5,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 
 
-const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout', 'viesti'])
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout', 'viesti', 'profiili'])
 const props = defineProps({
   userEmail: {
     type: String,
@@ -37,6 +37,11 @@ function kirjauduUlos() {
 
 function avaaViesti() {
   emit('viesti')
+  isOpen.value = false
+}
+
+function avaaProfiili() {
+  emit('profiili')
   isOpen.value = false
 }
 
@@ -123,11 +128,18 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
             role="menu"
             @click.stop
           >
-            <div class="border-b border-slate-100 px-3 py-2">
+            <div class="border-b border-slate-100 px-3 py-2 hover:bg-slate-100 rounded-lg">
+              <button 
+              type="button"
+              role="menuitem"
+              @click="avaaProfiili"
+              class="w-full h-full text-left"
+              >
               <p class="truncate text-sm font-semibold text-slate-900">{{ props.userEmail }}</p>
               <p class="text-xs text-slate-500">
                 {{ props.userRole === 'kayttaja' ? 'Käyttäjä' : props.userRole === 'admin' ? 'Admin' : props.userRole }}
               </p>
+              </button>
             </div>
             <button
               v-if="props.userRole === 'admin'"
