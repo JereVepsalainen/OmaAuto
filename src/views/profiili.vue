@@ -1,13 +1,21 @@
 <script setup lang="js">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { faCircleDown } from '@fortawesome/free-solid-svg-icons'
 import { naytaKuvanEsikatselu } from '../Javascript/profiili.js'
 import { poistaKuva } from '../Javascript/profiili.js'
 import { poistaPop } from '../Javascript/profiili.js'
 import { naytaPop } from '../Javascript/profiili.js'
 import { muutanakyma } from '../Javascript/profiili.js'
+import { autojenNaytto } from '../Javascript/profiili.js'
+import { kuvientallennus } from '../Javascript/profiili.js'
+import { salasanaVaihto } from '../Javascript/profiili.js'
+import { kuvaNaytto } from '../Javascript/profiilikuva.js'
 
 const kuvakeNakyvissa = ref(true)
+
+function profiiliYla() {
+    kuvaNaytto('profiilikuva', 'profiiliTausta', 'oma')
+}
 
 function tiedostoValittu(event) {
     if (naytaKuvanEsikatselu(event, 'kuvaPaikka')) {
@@ -39,20 +47,39 @@ function poistaPopup() {
 function naytaSalasanaMuutto() {
     naytaPop()
 }
+
+async function SalasanaVaihto(event) {
+    try {
+        await salasanaVaihto(event.currentTarget)
+    } catch (error) {
+        console.error(error)
+    }
+}
 //===
 
 function changeView(event) {
     muutanakyma(event)
 }
 
+function naytaAutot() {
+    autojenNaytto().catch(error => {
+        console.error(error)
+    })
+}
+
+onMounted(() => {
+    naytaAutot()
+    profiiliYla()
+})
+
 </script>
 
 <template>
 <div>
-    <div class="rakenne bg-gray-200 rounded-2xl shadow-xl 2xl:w-[70%] h-auto m-auto p-8 mt-4">
+    <div id="profiiliTausta" class="rakenne bg-gray-200 rounded-2xl shadow-xl 2xl:w-[70%] h-auto m-auto p-8 mt-4 bg-cover bg-center bg-no-repeat">
 
         <div class="relative flex items-start gap-8">
-            <img src="/src/assets/kesakuu.jpg" alt="profiilikuva" class="h-48 w-48 rounded-full object-cover shadow-xl/20">
+            <img src="/src/assets/kesakuu.jpg" alt="profiilikuva" class="h-48 w-48 rounded-full object-cover shadow-xl/20" id="profiilikuva">
             
             <div class="my-auto bg-white/30 backdrop-blur-md p-3 rounded-xl px-6">
                 <p id="nimi" class="text-black text-4xl font-bold text-shadow-lg/20">Nimi</p>
@@ -86,6 +113,13 @@ function changeView(event) {
             <!--Asetukset-->
             <div class="hidden" id="Settings">
                 <div class="fixed w-full h-full z-40 bg-black/40 top-0 left-0 hidden" id="black-bg"></div>
+
+                <div class="fixed bg-blue-500 rounded-xl p-3 left-1/2 text-white -translate-x-1/2 lg:w-[30%] max-lg:w-[90%] h-auto top-10 z-999 border-double border-7 hidden" id="message">
+                    
+                    <p class="text-lg">Virhe:</p>
+                    
+                </div>
+
                 <div class="fixed left-1/2 top-1/2 z-50 h-auto 2xl:w-[30%] w-[80%] -translate-x-1/2 hidden -translate-y-1/2 rounded-2xl shadow-xl/40 bg-gray-100" id="popup">
                     <div class="flex">
                     <h1 class="text-center w-full bg-gray-100 p-6">Vaihda salasana</h1>
@@ -95,7 +129,7 @@ function changeView(event) {
                     <div class="bg-white p-4">
                         
                         
-                        <form action="" method="post">
+                        <form @submit.prevent="SalasanaVaihto">
                             <label for="yksiSalasana" class="text-xl ml-2">Nykyinen salasana</label><br>
                             <input type="password" name="yksiSalasana" class="border-2 rounded-lg p-2 w-[60%]">
                             <br>
@@ -152,7 +186,7 @@ function changeView(event) {
                     <br>
 
                     <!--Muuttaa pfptä-->
-                    <form action="" method="post">
+                    <form @submit.prevent="kuvientallennus">
 
                         
                             <div class="flex gap-8">
@@ -161,7 +195,7 @@ function changeView(event) {
                                     <font-awesome-icon v-if="kuvakeNakyvissa" :icon="faCircleDown"
                                     class="text-6xl"
                                     aria-hidden="true" />
-                                    <input type="file" name="profiili" required id="kuva" @change="tiedostoValittu" class="aspect-square w-full border-3 border-black absolute opacity-0" accept="image/jpeg, image/png, image/jpg">
+                                    <input type="file" name="profiili" id="kuva" @change="tiedostoValittu" class="aspect-square w-full border-3 border-black absolute opacity-0" accept="image/jpeg, image/png, image/jpg">
                                 </div>
 
                                 <div class="my-auto">
@@ -182,7 +216,7 @@ function changeView(event) {
 
                                 <div class="bg-white bg-cover bg-center rounded-xl h-60 border-6 border-gray-400 border-dashed flex items-center justify-center relative" id="tausta">
 
-                                    <input type="file" name="tausta" required id="taustakuva" @change="taustavalittu" class="h-60 w-full border-3 border-black absolute opacity-0" accept="image/jpeg, image/png, image/jpg">
+                                    <input type="file" name="tausta" id="taustakuva" @change="taustavalittu" class="h-60 w-full border-3 border-black absolute opacity-0" accept="image/jpeg, image/png, image/jpg">
                                 </div>
                             </div>
 
@@ -202,13 +236,14 @@ function changeView(event) {
                 <h1>Listatut autot</h1>
                 <p>Sähköposti</p>
                 <br>
-                <form action="" method="post" class="sticky top-10 z-20 bg-white rounded-xl">
+                <form method="get" @submit.prevent="naytaAutot" class="sticky top-10 z-20 bg-white rounded-xl">
+                <input type="hidden" name="haku" value="kayttajanAutot">
                 <div class="w-full h-16 bg-white-200 border-8 border-gray-200 rounded-xl flex gap-4">
                     
                     
                     <div class="my-auto ml-3">
                         <label for="jarjestys">Järjestä: </label>
-                        <select name="jarjestys" class="border p-2 rounded-lg">
+                        <select name="orderby" class="border p-2 rounded-lg">
                             <option value="JulkDesc">Uusimmat ensin</option>
                             <option value="JulkAsc">Vanhimmat ensin</option>
                             <option value="HintaAsc">Edullisimmat ensin</option>
@@ -233,7 +268,9 @@ function changeView(event) {
                 </div>
                 </form>
 
-                <div class="bg-gray-100 w-full h-400 rounded-xl mt-10 shadow-xl"></div>
+                <div class="bg-gray-100 w-full h-auto rounded-xl mt-10 shadow-xl" id="autojenPaikka">
+                    <p class="text-center text-3xl text-gray-500 p-5" id="auto ilmoitus">Autoja ei ole</p>
+                </div>
 
             </div>
 

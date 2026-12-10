@@ -718,6 +718,152 @@ if($metodi === "GET"){
         }
     }
 
+    elseif($tarkoitus === "kayttajanAutot"){
+        $kauppatilanne = trim($_GET["tila"] ?? "");
+
+        $tilat = [
+            "Myynnissä" => "myynnissä",
+            "Myyty" => "myyty",
+            "Poistettu" => "poistettu"
+        ];
+
+        if(!isset($tilat[$kauppatilanne]) && $kauppatilanne !== "Kaikki"){
+            vastaus("Virheellinen kauppatila.", 400);
+        }
+
+        $kayttajanID = null;
+        if(isset($_GET["kayttajaID"]) && $_GET["kayttajaID"] !== ""){
+            $kayttajanID = filter_var($_GET["kayttajaID"], FILTER_VALIDATE_INT);
+            if($kayttajanID === false || $kayttajanID < 1){
+                vastaus("Virheellinen käyttäjä-ID.", 400);
+            }
+        }
+
+        // Julkinen myyntitila ei vaadi kirjautumista. Muut tilat ovat vain omistajan nähtävissä.
+        if($kauppatilanne !== "Myynnissä"){
+            if(!isset($_SESSION["kayttajaID"], $_SESSION["sahkoposti"])){
+                vastaus("Kirjaudu sisään ensin", 401);
+            }
+
+            if($kayttajanID === null || (int)$kayttajanID !== (int)$_SESSION["kayttajaID"]){
+                vastaus("Et ole tämä käyttäjä", 403);
+            }
+
+            $kayttajaHaku = $conn->prepare(
+                "SELECT kayttajaID FROM Kayttaja WHERE kayttajaID = ? AND sahkoposti = ?"
+            );
+            $kayttajaHaku->execute([(int)$_SESSION["kayttajaID"], $_SESSION["sahkoposti"]]);
+
+            if(!$kayttajaHaku->fetch(PDO::FETCH_ASSOC)){
+                vastaus("Et ole tämä käyttäjä", 403);
+            }
+        }elseif($kayttajanID !== null){
+            $kayttajaHaku = $conn->prepare(
+                "SELECT kayttajaID FROM Kayttaja WHERE kayttajaID = ?"
+            );
+            $kayttajaHaku->execute([$kayttajanID]);
+
+            if(!$kayttajaHaku->fetch(PDO::FETCH_ASSOC)){
+                vastaus("Käyttäjää ei löytynyt.", 404);
+            }
+        }
+
+        $parametrit = [];
+        if($kayttajanID !== null){
+            $omistajaSuodatus = "Autot.omistaja = ? AND ";
+            $parametrit[] = $kayttajanID;
+        }else{
+            $omistajaSuodatus = "";
+        }
+
+        if($kauppatilanne === "Myynnissä"){
+            $kauppatilannehaku = "Autot.kauppatila = ?";
+            $parametrit[] = "myynnissä";
+        }elseif($kauppatilanne === "Kaikki"){
+            $kauppatilannehaku = "1 = 1";
+        }else{
+            $kauppatilannehaku = "Autot.kauppatila = ?";
+            $parametrit[] = $tilat[$kauppatilanne];
+        }
+
+        $orderOptions = [
+            "JulkDesc" => "Autot.julkpaiva DESC",
+            "JulkAsc" => "Autot.julkpaiva ASC",
+            "HintaDesc" => "Autot.hinta DESC",
+            "HintaAsc" => "Autot.hinta ASC"
+        ];
+        $orderBy = $_GET["orderby"] ?? "JulkDesc";
+        if (!is_string($orderBy) || !isset($orderOptions[$orderBy])) {
+            vastaus("Tarkista järjestysvalinta.", 400);
+        }
+
+
+
+        $query = "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta, Autot.osoite,
+                         Autot.kauppatila, Autot.kunto, Autot.vimhuolto,
+                         Autot.moottoritilavuus, Autot.mittarilukema, Autot.vetotapa,
+                         Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva,
+                         Autot.maakunta, Ajoneuvolajit.laji, Merkki.merkki AS merkki,
+                         Malli.malli AS malli,
+                         CONCAT(Kayttaja.etunimi, ' ', Kayttaja.sukunimi) AS omistaja,
+                         Kayttaja.sahkoposti AS sahkoposti,
+                         Autot.kuva
+                  FROM Autot
+                  LEFT JOIN Ajoneuvolajit ON Autot.ajoneuvolaji = Ajoneuvolajit.ajoneuvolajiID
+                  LEFT JOIN Merkki ON Autot.merkki = Merkki.merkkiID
+                  LEFT JOIN Malli ON Autot.malli = Malli.malliID
+                  LEFT JOIN Kayttaja ON Autot.omistaja = Kayttaja.kayttajaID
+                  WHERE " . $omistajaSuodatus . $kauppatilannehaku . "
+                  ORDER BY " . $orderOptions[$orderBy];
+
+        try {
+            $sql = $conn->prepare($query);
+            $sql->execute($parametrit);
+            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+            header("Content-Type: application/json; charset=utf-8");
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+        } catch (PDOException $e) {
+            error_log("Autotietojen haku epäonnistui: " . $e->getMessage());
+            vastaus("Autotietojen haku epäonnistui.", 500);
+        }
+
+    }
+
+    elseif($tarkoitus === "kayttajanKuvat"){
+
+        $tapa = $_GET["tapa"] ?? "";
+
+        if($tapa === "oma"){
+            if(!isset($_SESSION["kayttajaID"])){
+                vastaus("Kirjaudu sisään ensin", 401);
+            }
+            $kKuva = $_SESSION["kayttajaID"];
+        }
+        else{
+            $kKuva = filter_var($tapa, FILTER_VALIDATE_INT);
+            if($kKuva === false || $kKuva < 1){
+                vastaus("Virheellinen käyttäjä-ID.", 400);
+            }
+        }
+        
+        try {
+            $sql = $conn->prepare(
+                "SELECT pfp, teema FROM Kayttaja WHERE kayttajaID = ?"
+            );
+            $sql->execute([(int)$kKuva]);
+            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+            header("Content-Type: application/json; charset=utf-8");
+            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+            
+        } catch(PDOException $e) {
+            error_log("Kuvien haku epäonnistui: " . $e->getMessage());
+            vastaus("Kuvien haku epäonnistui.", 500);
+        }
+
+    }
+
     else{
         vastaus("Get tarkoitusta ei löytynyt", 400);
     }
@@ -855,6 +1001,29 @@ if($metodi === "PUT"){
         }
     }
 
+    //Käyttäjän kuvien vaihto
+    elseif($tarkoitus === "kuvanVaihto"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $pfpKuva = trim($data["pfp"] ?? "");
+        $teemaKuva = trim($data["teema"] ?? "");
+
+        try {
+            $sql = $conn->prepare(
+                "UPDATE Kayttaja SET pfp = COALESCE(NULLIF(?, ''), pfp),
+                                    teema = COALESCE(NULLIF(?, ''), teema)
+                WHERE kayttajaID = ?"
+            );
+            $sql->execute([$pfpKuva, $teemaKuva, $_SESSION["kayttajaID"]]);
+
+            vastaus("Kuvien tallennus onnistui");
+        } catch(PDOException $e){
+            error_log("Kuvien tallennus epäonnistui: " . $e->getMessage());
+            vastaus("Kuvien tallennus epäonnistui.", 500);
+        }
+    }
 
     else{
         vastaus("Put tarkoitusta ei löytynyt", 400);
