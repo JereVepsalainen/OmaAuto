@@ -704,9 +704,11 @@ if($metodi === "GET"){
     //Käyttäjän tiedonhaku
 
     elseif($tarkoitus === "kayttajatieto"){
-        if($_SESSION["sahkoposti"]){
+        if(isset($_SESSION["sahkoposti"])){
             $sql = $conn->prepare(
-                "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
+                "SELECT kayttajaID, etunimi, sukunimi, sahkoposti, rooli, pfp, teema
+                 FROM Kayttaja
+                 WHERE sahkoposti = ?"
             );
             $sql->execute([$_SESSION["sahkoposti"]]);
 
@@ -716,6 +718,26 @@ if($metodi === "GET"){
         else{
             vastaus("Kirjaudu sisään ensin", 401);
         }
+    }
+
+    elseif($tarkoitus === "tiettykayttajatieto"){
+        $kayttajaID = filter_var($_GET["kayttajaID"] ?? null, FILTER_VALIDATE_INT);
+        if($kayttajaID === false || $kayttajaID < 1){
+            vastaus("Virheellinen käyttäjä-ID.", 400);
+        }
+
+        $sql = $conn->prepare(
+            "SELECT etunimi, sukunimi, sahkoposti, rooli
+             FROM Kayttaja
+             WHERE kayttajaID = ?"
+        );
+        $sql->execute([$kayttajaID]);
+
+        $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+        if(!$tiedot){
+            vastaus("Käyttäjää ei löytynyt.", 404);
+        }
+        echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
     }
 
     elseif($tarkoitus === "kayttajanAutot"){
@@ -965,7 +987,7 @@ if($metodi === "PUT"){
     elseif($tarkoitus === "salasananVaihto"){
 
         if(!isset($_SESSION["sahkoposti"])){
-            vastaus("Kirjaudu sisään ensin", 400);
+            vastaus("Kirjaudu sisään ensin", 401);
         }
 
         $vanhasalasana = trim($data["salasana"] ?? "");
@@ -974,30 +996,43 @@ if($metodi === "PUT"){
         if(!is_string($uusisalasana) || !is_string($vanhasalasana)){
             vastaus("Väärä tietotyyppi", 400);
         }
+        if(strlen($uusisalasana) < 8){
+            vastaus("Salasanan pitää olla vähintään 8 merkkiä", 400);
+        }
 
         $sql = $conn->prepare(
                 "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
         );
-            $sql->execute($_SESSION["sahkoposti"]);
+        $sql->execute([$_SESSION["sahkoposti"]]);
 
-        $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
+        $kayttaja = $sql->fetch(PDO::FETCH_ASSOC);
         
         if(!$kayttaja){
-            vastaus("Käyttäjää ei löydy", 400);
+            vastaus("Käyttäjää ei löydy", 404);
         }
 
         $oikein = password_verify($vanhasalasana, $kayttaja["salasana"]);
 
-        if($oikein){
+        if(!$oikein){
+            vastaus("Nykyinen salasana on väärä", 401);
+        }
+
         $hash = password_hash($uusisalasana, PASSWORD_DEFAULT);
         $sql = $conn->prepare(
-        "UPDATE Autot 
-            SET 
-                salasana = ? WHERE sahkoposti = ?"
-
+            "UPDATE Kayttaja
+             SET salasana = ?
+             WHERE sahkoposti = ?"
         );
-            $sql->execute($hash, $_SESSION["sahkoposti"]);
-        vastaus("Salasanan vaihto onnistui", 400);
+
+        try {
+            $sql->execute([$hash, $_SESSION["sahkoposti"]]);
+            if($sql->rowCount() !== 1){
+                vastaus("Salasanan vaihto epäonnistui", 500);
+            }
+            vastaus("Salasanan vaihto onnistui", 200);
+        } catch(PDOException $e){
+            error_log("Salasanan vaihto epäonnistui: " . $e->getMessage());
+            vastaus("Salasanan vaihto epäonnistui", 500);
         }
     }
 
@@ -1022,6 +1057,57 @@ if($metodi === "PUT"){
         } catch(PDOException $e){
             error_log("Kuvien tallennus epäonnistui: " . $e->getMessage());
             vastaus("Kuvien tallennus epäonnistui.", 500);
+        }
+    }
+
+    elseif($tarkoitus === "nimenvaihto"){
+        if(!isset($_SESSION["kayttajaID"], $_SESSION["sahkoposti"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $etunimi = $data["etunimi"] ?? "";
+        $sukunimi = $data["sukunimi"] ?? "";
+        $sahkoposti = $data["sahkoposti"] ?? "";
+
+        if(!is_string($etunimi) || !is_string($sukunimi) || !is_string($sahkoposti)){
+            vastaus("Virheelliset käyttäjätiedot", 400);
+        }
+
+        $etunimi = trim($etunimi);
+        $sukunimi = trim($sukunimi);
+        $sahkoposti = trim($sahkoposti);
+
+        if($etunimi === "" || strlen($etunimi) > 50 ||
+            $sukunimi === "" || strlen($sukunimi) > 80 ||
+            $sahkoposti === "" || strlen($sahkoposti) > 100 ||
+            !filter_var($sahkoposti, FILTER_VALIDATE_EMAIL)){
+            vastaus("Tarkista nimi- ja sähköpostitiedot", 400);
+        }
+
+        $tarkistus = $conn->prepare(
+            "SELECT kayttajaID FROM Kayttaja
+             WHERE sahkoposti = ? AND kayttajaID <> ?"
+        );
+        $tarkistus->execute([$sahkoposti, $_SESSION["kayttajaID"]]);
+        if($tarkistus->fetch(PDO::FETCH_ASSOC)){
+            vastaus("Sähköposti on jo käytössä.", 409);
+        }
+
+        try {
+            $sql = $conn->prepare(
+                "UPDATE Kayttaja SET etunimi = COALESCE(NULLIF(?, ''), etunimi),
+                                    sukunimi = COALESCE(NULLIF(?, ''), sukunimi),
+                                    sahkoposti = COALESCE(NULLIF(?, ''), sahkoposti)
+                WHERE kayttajaID = ?"
+            );
+            $sql->execute([$etunimi, $sukunimi, $sahkoposti, $_SESSION["kayttajaID"]]);
+
+            $_SESSION["sahkoposti"] = $sahkoposti;
+            $_SESSION["kayttajatunnus"] = $etunimi . " " . $sukunimi;
+            vastaus("Tietojen tallennus onnistui");
+        } catch(PDOException $e){
+            error_log("Tietojen tallennus epäonnistui: " . $e->getMessage());
+            vastaus("Tietojen tallennus epäonnistui.", 500);
         }
     }
 

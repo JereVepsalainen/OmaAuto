@@ -1,7 +1,8 @@
 <script setup lang="js">
 import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Kayttajankuvanhaku } from '../Javascript/KäyttäjäIcon';
 
 
 
@@ -45,7 +46,23 @@ function avaaProfiili() {
   isOpen.value = false
 }
 
-onMounted(() => document.addEventListener('click', suljeValikkoUlkopuolelta))
+function profiiliKuva() {
+  Kayttajankuvanhaku().catch(error => {
+    console.error('Käyttäjäkuvan lataaminen epäonnistui:', error)
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('click', suljeValikkoUlkopuolelta) 
+  if (props.userEmail) {
+    profiiliKuva()
+  }
+})
+watch(() => props.userEmail, userEmail => {
+  if (userEmail) {
+    profiiliKuva()
+  }
+})
 onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuolelta))
 </script>
 
@@ -116,10 +133,12 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
           :aria-expanded="isOpen"
           aria-controls="profile-menu"
           aria-haspopup="menu"
+          id="kayttajaNappi"
           @click="isOpen = !isOpen"
-          class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600  object-cover"
         >
           {{ props.userEmail.charAt(0).toUpperCase() }}
+          
           </button>
           <div
             v-if="isOpen"

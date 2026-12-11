@@ -42,7 +42,7 @@ export function initAutot() {
 
                 const korttikuva = document.createElement("img");
                 autokuvacheck(auto.kuva, korttikuva);
-                korttikuva.classList.add("w-full")
+                korttikuva.classList.add("w-full", "object-cover")
 
 
 
@@ -85,7 +85,7 @@ export function initAutot() {
                 const korttiKuva = document.createElement("img");
 
                 autokuvacheck(auto.kuva, korttiKuva);
-                korttiKuva.classList.add("flex-none");
+                korttiKuva.classList.add("flex-none", "object-cover", "h-32");
                 korttiKuva.classList.add("w-32");
 
                 const korttitieto = document.createElement("div");

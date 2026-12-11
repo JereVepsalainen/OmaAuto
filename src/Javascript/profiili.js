@@ -74,20 +74,30 @@ export function muutanakyma(event) {
     return true
 }
 
-export async function autojenNaytto() {
+export async function autojenNaytto(event) {
     const tilavalinta = document.querySelector('[name="tila"]');
     const jarjestysvalinta = document.querySelector('[name="orderby"]');
     const urlParametrit = new URLSearchParams(window.location.search);
+    const formData = event?.currentTarget ? new FormData(event.currentTarget) : null;
+    const paikka = document.getElementById("autojenPaikka");
 
-    if (tilavalinta && urlParametrit.has("tila")) {
+    if (paikka) {
+        paikka.replaceChildren();
+        const ilmoitus = document.createElement("p");
+        ilmoitus.className = "text-center text-xl text-gray-500 p-5";
+        ilmoitus.textContent = "Haetaan autoja...";
+        paikka.appendChild(ilmoitus);
+    }
+
+    if (!formData && urlParametrit.get("haku") === "kayttajanAutot" && tilavalinta && urlParametrit.has("tila")) {
         tilavalinta.value = urlParametrit.get("tila");
     }
-    if (jarjestysvalinta && urlParametrit.has("orderby")) {
+    if (!formData && urlParametrit.get("haku") === "kayttajanAutot" && jarjestysvalinta && urlParametrit.has("orderby")) {
         jarjestysvalinta.value = urlParametrit.get("orderby");
     }
 
-    const tila = tilavalinta?.value || "Myynnissä";
-    const orderby = jarjestysvalinta?.value || "JulkDesc";
+    const tila = formData?.get("tila") || tilavalinta?.value || "Myynnissä";
+    const orderby = formData?.get("orderby") || jarjestysvalinta?.value || "JulkDesc";
     const params = new URLSearchParams({
         haku: "kayttajanAutot",
         tila,
@@ -123,13 +133,19 @@ export async function autojenNaytto() {
 
     const autot = await autotvastaus.json();
 
-    const paikka = document.getElementById("autojenPaikka");
-
     if (!paikka) {
         return;
     }
 
     paikka.replaceChildren();
+
+    if (!Array.isArray(autot) || autot.length === 0) {
+        const ilmoitus = document.createElement("p");
+        ilmoitus.className = "text-center text-3xl text-gray-500 p-5";
+        ilmoitus.textContent = "Autoja ei ole tällä rajauksella";
+        paikka.appendChild(ilmoitus);
+        return;
+    }
 
     for (const auto of autot) {
 
@@ -144,7 +160,7 @@ export async function autojenNaytto() {
         const korttiKuva = document.createElement("img");
 
         autokuvacheck(auto.kuva, korttiKuva);
-        korttiKuva.classList.add("flex-none");
+        korttiKuva.classList.add("flex-none", "object-cover", "h-32");
         korttiKuva.classList.add("w-32");
 
         const korttitieto = document.createElement("div");
@@ -284,14 +300,27 @@ export async function salasanaVaihto(from) {
 
     const message = document.getElementById("message")
 
-    if (!YUusi || !KUusi || !Vanha) return false
+    if (!YUusi || !KUusi || !Vanha) {
+        if (message) {
+            message.textContent = "Täytä kaikki salasanakentät"
+            message.classList.remove("hidden")
+        }
+        return false
+    }
+
+    if (YUusi.length < 8) {
+        if (message) {
+            message.textContent = "Salasanan pitää olla vähintään 8 merkkiä"
+            message.classList.remove("hidden")
+        }
+        return false
+    }
 
     if (YUusi !== KUusi) {
-        setTimeout(() => {
+        if (message) {
+            message.textContent = "Salasanat eivät ole samoja"
             message.classList.remove("hidden")
-            message.textContent = "Salasanat ei ole samoja"
-        }, 5000);
-        message.classList.add("hidden")
+        }
         return false
     } else {
 
@@ -308,16 +337,127 @@ export async function salasanaVaihto(from) {
             })
         });
 
+        const tulos = await vastaus.json().catch(() => ({ message: "Salasanan vaihto epäonnistui" }))
+
         if (!vastaus.ok) {
-            throw new Error("Kuvien tallennus epäonnistui");
+            if (message) {
+                message.textContent = tulos.message
+                message.classList.remove("hidden")
+            }
+            return false
         }
 
-        setTimeout(() => {
+        if (message) {
             message.classList.remove("hidden")
             message.textContent = "Salasana vaihdettu"
-        }, 5000);
-        message.classList.add("hidden")
-        document.getElementById("popup").classList.add("hidden")
+        }
+        document.getElementById("popup")?.classList.add("hidden")
+        document.getElementById("black-bg")?.classList.add("hidden")
+        from.reset()
         return true
     }
+}
+
+export async function titteliHaku() {
+    const apiParametrit = new URLSearchParams({
+        haku: "kayttajatieto"
+    });
+
+    const vastaus = await fetch(`/Api/api.php?${apiParametrit.toString()}`, {
+        credentials: "include"
+    });
+
+    const tulos = await vastaus.json().catch(() => []);
+
+    if (!vastaus.ok || !Array.isArray(tulos) || tulos.length === 0) {
+        throw new Error("Käyttäjätietoja ei löytynyt.");
+    }
+
+    const kayttaja = tulos[0];
+    const nimi = document.getElementById("nimi");
+    const sahkoposti = document.querySelectorAll(".sahkoposti");
+    const rooli = document.getElementById("rooli");
+
+    if (nimi) {
+        nimi.textContent = `${kayttaja.etunimi} ${kayttaja.sukunimi}`;
+    }
+    sahkoposti.forEach(element => {
+        element.textContent = kayttaja.sahkoposti;
+    });
+    if (rooli) {
+        rooli.textContent = kayttaja.rooli;
+    }
+
+    const etunimiInp = document.getElementById("EtuInp");
+    const sukunimiInp = document.getElementById("SukuInp");
+    const sahkopostiInp = document.getElementById("sahkoInp");
+
+    if (etunimiInp) {
+        etunimiInp.value = kayttaja.etunimi;
+    }
+
+    if (sukunimiInp) {
+        sukunimiInp.value = kayttaja.sukunimi;
+    }
+
+    if (sahkopostiInp) {
+        sahkopostiInp.value = kayttaja.sahkoposti;
+    }
+}
+
+export async function TietojenMuutto(from) {
+
+    const formData = new FormData(from)
+
+    const etunimi = formData.get("etunimi")
+    const sukunimi = formData.get("sukunimi")
+    const sahkoposti = formData.get("sahkoposti")
+
+    const message = document.getElementById("message")
+
+    if (!etunimi || !sukunimi || !sahkoposti) {
+        if (message) {
+            message.textContent = "Täytä kaikki kentät"
+            message.classList.remove("hidden")
+        }
+        return false
+    }
+
+    const vastaus = await fetch("/Api/api.php", {
+        method: "PUT",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            muokkaus: "nimenvaihto",
+            etunimi: etunimi,
+            sukunimi: sukunimi,
+            sahkoposti: sahkoposti
+        })
+    });
+
+    const tulos = await vastaus.json().catch(() => ({ message: "Tietojen vaihto epäonnistui" }))
+
+    if (!vastaus.ok) {
+        if (message) {
+            message.textContent = tulos.message
+            message.classList.remove("hidden")
+        }
+        return false
+    }
+
+    if (message) {
+        message.classList.remove("hidden")
+        message.textContent = "Tiedot vaihdettu"
+    }
+    const nimi = document.getElementById("nimi")
+    const sahkopostiElementit = document.querySelectorAll(".sahkoposti")
+    if (nimi) {
+        nimi.textContent = `${etunimi} ${sukunimi}`
+    }
+    sahkopostiElementit.forEach(element => {
+        element.textContent = sahkoposti
+    })
+    return true
 }

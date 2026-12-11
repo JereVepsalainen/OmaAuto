@@ -9,7 +9,9 @@ import { muutanakyma } from '../Javascript/profiili.js'
 import { autojenNaytto } from '../Javascript/profiili.js'
 import { kuvientallennus } from '../Javascript/profiili.js'
 import { salasanaVaihto } from '../Javascript/profiili.js'
+import { TietojenMuutto } from '../Javascript/profiili.js'
 import { kuvaNaytto } from '../Javascript/profiilikuva.js'
+import { titteliHaku } from '../Javascript/profiili.js'
 
 const kuvakeNakyvissa = ref(true)
 
@@ -57,12 +59,37 @@ async function SalasanaVaihto(event) {
 }
 //===
 
+//===
+//tietojen vaihto
+//===
+async function Tietojenmuutto(event) {
+    try {
+        await TietojenMuutto(event.currentTarget)
+    } catch (error) {
+        console.error(error)
+    }
+}
+
 function changeView(event) {
     muutanakyma(event)
 }
 
-function naytaAutot() {
-    autojenNaytto().catch(error => {
+function naytaAutot(event) {
+    autojenNaytto(event).catch(error => {
+        console.error(error)
+        const paikka = document.getElementById("autojenPaikka")
+        if (paikka) {
+            paikka.replaceChildren()
+            const ilmoitus = document.createElement("p")
+            ilmoitus.className = "text-center text-xl text-red-600 p-5"
+            ilmoitus.textContent = `Autojen haku epäonnistui: ${error.message}`
+            paikka.appendChild(ilmoitus)
+        }
+    })
+}
+
+function titteliHakua() {
+    titteliHaku().catch(error => {
         console.error(error)
     })
 }
@@ -70,6 +97,7 @@ function naytaAutot() {
 onMounted(() => {
     naytaAutot()
     profiiliYla()
+    titteliHakua()
 })
 
 </script>
@@ -83,7 +111,7 @@ onMounted(() => {
             
             <div class="my-auto bg-white/30 backdrop-blur-md p-3 rounded-xl px-6">
                 <p id="nimi" class="text-black text-4xl font-bold text-shadow-lg/20">Nimi</p>
-                <p id="sahkoposti" class="text-gray-500 text-lg">Sähköposti</p>
+                <p id="sahkoposti" class="sahkoposti text-gray-500 text-lg">Sähköposti</p>
             </div>
 
             <p id="rooli" class="absolute top-0 right-0 text-right select-none text-lg bg-white/30 backdrop-blur-md p-1 px-4 rounded-xl">rooli</p>
@@ -116,7 +144,7 @@ onMounted(() => {
 
                 <div class="fixed bg-blue-500 rounded-xl p-3 left-1/2 text-white -translate-x-1/2 lg:w-[30%] max-lg:w-[90%] h-auto top-10 z-999 border-double border-7 hidden" id="message">
                     
-                    <p class="text-lg">Virhe:</p>
+                    <p class="text-lg" >Virhe:</p>
                     
                 </div>
 
@@ -154,7 +182,7 @@ onMounted(() => {
                     <div class="md:flex">
                         <div>
                             <h1>Asetukset</h1>
-                            <p id="sahkoposti">Sähköposti</p>
+                            <p class="sahkoposti">Sähköposti</p>
                         </div>
                         <button type="button" class="bg-red-400 hover:bg-red-600 text-white transition-color duration-300 active:bg-red-800 p-2 h-16 px-6 text-xl rounded-full my-auto ml-auto max-md:mt-6" @click="naytaSalasanaMuutto">Vaihda salasana</button>
                     </div>
@@ -162,21 +190,21 @@ onMounted(() => {
                     <br>
                     <hr>
                     <br>
-                    <form action="" method="post">
+                    <form @submit.prevent="Tietojenmuutto">
 
                         <label for="etunimi" class="text-xl">Etunimi</label>
                         <br>
-                        <input type="text" name="etunimi" class="border rounded-lg p-2 w-90 max-sm:w-full">
+                        <input type="text" name="etunimi" id="EtuInp" class="border rounded-lg p-2 w-90 max-sm:w-full">
                         <br>
                         <br>
                         <label for="sukunimi" class="text-xl">Sukunimi</label>
                         <br>
-                        <input type="text" name="sukunimi" class="border rounded-lg p-2 w-90 max-sm:w-full">
+                        <input type="text" name="sukunimi" id="SukuInp" class="border rounded-lg p-2 w-90 max-sm:w-full">
                         <br>
                         <br>
                         <label for="sahkoposti" class="text-xl">Sähköpostiosoite</label>
                         <br>
-                        <input type="email" name="sahkoposti" class="border rounded-lg p-2 w-90 max-sm:w-full">
+                        <input type="email" name="sahkoposti" id="sahkoInp" class="border rounded-lg p-2 w-90 max-sm:w-full">
                         <br>
                         <br>
                         <input type="submit" value="Päivitä" class="bg-blue-600 p-3 px-8 rounded-xl text-white text-xl hover:bg-blue-800 transition-color duration-200">
@@ -234,9 +262,9 @@ onMounted(() => {
             <!--Autot-->
             <div class="" id="Cars">
                 <h1>Listatut autot</h1>
-                <p>Sähköposti</p>
+                <p class="sahkoposti">Sähköposti</p>
                 <br>
-                <form method="get" @submit.prevent="naytaAutot" class="sticky top-10 z-20 bg-white rounded-xl">
+                <form @submit.prevent="naytaAutot($event)" class="sticky top-10 z-20 bg-white rounded-xl">
                 <input type="hidden" name="haku" value="kayttajanAutot">
                 <div class="w-full h-16 bg-white-200 border-8 border-gray-200 rounded-xl flex gap-4">
                     
@@ -272,6 +300,8 @@ onMounted(() => {
                     <p class="text-center text-3xl text-gray-500 p-5" id="auto ilmoitus">Autoja ei ole</p>
                 </div>
 
+
+                
             </div>
 
         </div>
