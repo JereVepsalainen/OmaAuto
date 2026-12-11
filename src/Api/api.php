@@ -470,7 +470,7 @@ if($metodi === "POST"){
         }
     }
 
-    //malli lisääminen
+    //mallin lisääminen
     elseif($tarkoitus === "mallinlisays"){
         $malli = trim($data["malli"] ?? "");
         $merkki = trim($data["merkki"] ?? "");
@@ -704,9 +704,9 @@ if($metodi === "GET"){
     //Käyttäjän tiedonhaku
 
     elseif($tarkoitus === "kayttajatieto"){
-        if($_SESSION["sahkoposti"]){
+        if(isset($_SESSION["sahkoposti"])){
             $sql = $conn->prepare(
-                "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
+                "SELECT sahkoposti, rooli FROM Kayttaja WHERE sahkoposti = ?"
             );
             $sql->execute([$_SESSION["sahkoposti"]]);
 
@@ -966,11 +966,6 @@ if($metodi === "DELETE"){
         vastaus("Delete tarkoitusta ei löytynyt", 400);
     }
 }
-
-
-
-
-
 
 
 

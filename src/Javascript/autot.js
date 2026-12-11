@@ -1,4 +1,3 @@
-
 import noCarImg from '../assets/noCarImg.png'
 
 export function initAutot() {

@@ -3,8 +3,13 @@ import { onMounted } from 'vue'
 import { initTiettyAuto } from '../Javascript/tiettyAuto.js'
 import pfpImage from '../assets/elokuu.jpg'
 
-const emit = defineEmits(['etusivu'])
 
+const emit = defineEmits(['etusivu', 'viesti'])
+
+function lahetaViesti() {
+    const autoid = new URLSearchParams(window.location.search).get('auto')
+    emit("viesti", autoid)
+}
 onMounted(() => {
   initTiettyAuto()
 })
@@ -119,7 +124,8 @@ onMounted(() => {
 
     <div class=" w-full h-full">
         <div class="flex justify-end mr-8 mt-6">
-            <button class="text-white text-2xl border-3 border-gray-700 bg-rose-400 transition-colors duration-300 ease-in-out hover:bg-rose-800 hover:border-dashed p-2 px-5 rounded-full">Lähetä viesti</button>
+            <button 
+            @click="lahetaViesti" class="text-white text-2xl border-3 border-gray-700 bg-rose-400 transition-colors duration-300 ease-in-out hover:bg-rose-800 hover:border-dashed p-2 px-5 rounded-full">Lähetä viesti</button>
         </div>
     </div>
 </div>

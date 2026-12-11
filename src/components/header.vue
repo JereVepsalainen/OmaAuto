@@ -124,7 +124,7 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
             @click.stop
           >
             <div class="border-b border-slate-100 px-3 py-2">
-              <p class="truncate text-sm font-semibold text-slate-900">{{ props.userEmail }}</p>
+              <p class="truncate text-sm  font-semibold text-slate-900">{{ props.userEmail }}</p>
               <p class="text-xs text-slate-500">
                 {{ props.userRole === 'kayttaja' ? 'Käyttäjä' : props.userRole === 'admin' ? 'Admin' : props.userRole }}
               </p>

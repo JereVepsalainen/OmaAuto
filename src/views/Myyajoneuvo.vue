@@ -8,7 +8,12 @@ const latausViesti = ref('')
 
 async function nappi(event) {
     latausViesti.value = 'Lisätään autoa...'
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    if (!(form instanceof HTMLFormElement)) {
+        latausViesti.value = 'Lomaketta ei löytynyt.'
+        return
+    }
+    const formData = new FormData(form)
 
     try {
         const uploadResponse = await fetch('/upload', {
@@ -57,7 +62,7 @@ async function nappi(event) {
         }
 
         latausViesti.value = data.message
-        event.currentTarget.reset()
+        form.reset()
         kuvakeNakyvissa.value = true
         merkkimaara.value = 0
         const kuvapaikka = document.getElementById("kuvaPaikka")

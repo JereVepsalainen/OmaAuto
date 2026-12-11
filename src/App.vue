@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import Header from './components/header.vue'
 import Footer from './components/footer.vue'
 import Etusivu from './views/Etusivu.vue'
@@ -15,6 +15,36 @@ const nykyinenNakyma = ref(
 )
 const kirjautunutSahkoposti = ref('')
 const kayttajanRooli = ref('')
+const viestinAutoId = ref('')
+
+
+
+onMounted(async () => {
+  try {
+    const vastaus = await fetch('/Api/api.php?haku=kayttajatieto', {
+      credentials: 'include',
+    })
+
+    if (vastaus.status === 401) {
+      return
+    }
+    if (!vastaus.ok) {
+      throw new Error(`API-virhe: ${vastaus.status}`)
+    }
+
+    const kayttajat = await vastaus.json()
+    const kayttaja = Array.isArray(kayttajat) ? kayttajat[0] : null
+    if ( 
+      kayttaja &&
+      typeof kayttaja.sahkoposti === 'string' &&
+      typeof kayttaja.rooli === 'string'
+    ) {
+      paivitaKirjautuminen(kayttaja)
+    }
+  } catch (error) {
+    console.error('Kirjautumistilan palautus epäonnistui:', error)
+  }
+})
 
 function naytaEtusivu() {
   const params = new URLSearchParams(window.location.search)
@@ -24,6 +54,12 @@ function naytaEtusivu() {
   window.history.replaceState(null, '', uusiOsoite)
   nykyinenNakyma.value = 'etusivu'
 }
+
+function avaaViestit(autoId) {
+viestinAutoId.value = typeof autoId === 'string' ? autoId : ''
+  nykyinenNakyma.value = 'viesti'
+}
+
 
 function paivitaKirjautuminen(kayttaja) {
   kirjautunutSahkoposti.value = kayttaja.sahkoposti
@@ -59,7 +95,7 @@ async function kirjauduUlos() {
       @etusivu="naytaEtusivu"
       @myyajoneuvo="nykyinenNakyma = 'myyajoneuvo'"
       @admin="nykyinenNakyma = 'admin'"
-      @viesti="nykyinenNakyma = 'viesti'"
+      @viesti="avaaViestit"
       @logout="kirjauduUlos"
     />
     <main class="flex-grow">
@@ -77,17 +113,22 @@ async function kirjauduUlos() {
       <Autonakyma
         v-else-if="nykyinenNakyma === 'autonakyma'"
         @etusivu="naytaEtusivu"
+        @viesti="avaaViestit"
       />
       <Admin
         v-else-if="nykyinenNakyma === 'admin'"
         @etusivu="nykyinenNakyma = 'etusivu'"
       />
-      <Viesti v-else-if="nykyinenNakyma === 'viesti'" />
+
+      <Viesti v-else-if="nykyinenNakyma === 'viesti'"
+      :auto-id="viestinAutoId"
+      />
       <Rekisteroityminen
         v-else
         @login="nykyinenNakyma = 'kirjautuminen'"
         @etusivu="nykyinenNakyma = 'etusivu'"
         @kirjauduttu="paivitaKirjautuminen"
+
       />
 
     </main>
