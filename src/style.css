@@ -608,3 +608,47 @@ input[type="number"] {
 .container-close {
   transform-origin: top;
 }
+
+#rating {
+  display: block;
+  width: 100%;
+  height: 68px;
+  background: transparent;
+  appearance: none;
+}
+
+#rating::-webkit-slider-runnable-track {
+  height: 68px;
+  border-radius: 9999px;
+  background-image: var(--rating-stars);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% auto;
+  -webkit-mask-image: linear-gradient(to right, #000 0 var(--rating-percent), transparent var(--rating-percent) 100%);
+  mask-image: linear-gradient(to right, #000 0 var(--rating-percent), transparent var(--rating-percent) 100%);
+}
+
+#rating::-webkit-slider-thumb {
+  height: 20px;
+  width: 20px;
+  margin-top: -24px;
+}
+
+#rating::-moz-range-track {
+  height: 68px;
+  border-radius: 9999px;
+  background-image: var(--rating-stars);
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% auto;
+  mask-image: linear-gradient(to right, #000 0 var(--rating-percent), transparent var(--rating-percent) 100%);
+}
+
+#rating::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: #2563eb;
+}
+

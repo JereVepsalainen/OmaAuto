@@ -1,4 +1,4 @@
-export async function Kayttajankuvanhaku() {
+export async function Kayttajankuvanhaku(targetId = "kayttajaNappi") {
     const kayttajatietoVastaus = await fetch("/Api/api.php?haku=kayttajatieto");
 
     if (!kayttajatietoVastaus.ok) {
@@ -12,7 +12,7 @@ export async function Kayttajankuvanhaku() {
         return false;
     }
 
-    const nappi = document.getElementById("kayttajaNappi");
+    const nappi = document.getElementById(targetId);
 
     if (!nappi) {
         return false;
@@ -24,4 +24,8 @@ export async function Kayttajankuvanhaku() {
     nappi.style.backgroundRepeat = "no-repeat";
 
     return true;
+}
+
+export async function TiettyKayPfp() {
+    
 }

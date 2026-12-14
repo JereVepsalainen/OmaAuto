@@ -12,8 +12,11 @@ import { salasanaVaihto } from '../Javascript/profiili.js'
 import { TietojenMuutto } from '../Javascript/profiili.js'
 import { kuvaNaytto } from '../Javascript/profiilikuva.js'
 import { titteliHaku } from '../Javascript/profiili.js'
+import ratingStarsUrl from '../assets/rating-stars-row.png'
+import {Kayttajankuvanhaku} from '../Javascript/KäyttäjäIcon.js'
 
 const kuvakeNakyvissa = ref(true)
+const rating = ref(1)
 
 function profiiliYla() {
     kuvaNaytto('profiilikuva', 'profiiliTausta', 'oma')
@@ -94,10 +97,17 @@ function titteliHakua() {
     })
 }
 
+function omaKPfp() {
+    Kayttajankuvanhaku('profiiliKayttajaNappi').catch(error => {
+        console.error('Käyttäjäkuvan lataaminen epäonnistui:', error)
+    })
+}
+
 onMounted(() => {
     naytaAutot()
     profiiliYla()
     titteliHakua()
+    omaKPfp()
 })
 
 </script>
@@ -110,8 +120,8 @@ onMounted(() => {
             <img src="/src/assets/kesakuu.jpg" alt="profiilikuva" class="h-48 w-48 rounded-full object-cover shadow-xl/20" id="profiilikuva">
             
             <div class="my-auto bg-white/30 backdrop-blur-md p-3 rounded-xl px-6">
-                <p id="nimi" class="text-black text-4xl font-bold text-shadow-lg/20">Nimi</p>
-                <p id="sahkoposti" class="sahkoposti text-gray-500 text-lg">Sähköposti</p>
+                <p id="nimi" class="text-black text-4xl font-bold text-shadow-lg/20 max-sm:text-xl">Nimi</p>
+                <p id="sahkoposti" class="sahkoposti text-gray-800 text-lg max-sm:text-sm">Sähköposti</p>
             </div>
 
             <p id="rooli" class="absolute top-0 right-0 text-right select-none text-lg bg-white/30 backdrop-blur-md p-1 px-4 rounded-xl">rooli</p>
@@ -136,6 +146,38 @@ onMounted(() => {
             <!--Preview-->
             <div class="hidden " id="Preview">
 
+                <div class="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-center sm:p-7">
+                    <div class="w-full items-center gap-4">
+                        <div id="profiiliKayttajaNappi" class="h-10 w-10 shrink-0 rounded-full bg-slate-200 bg-cover bg-center"></div>
+                        <h2>Lisää commentti</h2>
+                        
+                        <input type="text" class="border-2 rounded-xl text-xl p-1 w-full">
+                    </div>
+                    
+                    <div class="rounded-xl bg-slate-50 p-4 sm:max-w-[420px] sm:justify-self-end sm:p-5">
+                        <div class="flex items-center justify-between">
+                            <label for="rating" class="text-sm font-medium text-slate-700">Arvio</label>
+                            <p class="font-semibold tabular-nums text-slate-900">
+                                {{ (rating / 10).toFixed(1) }} <span class="font-normal text-slate-500">/ 5.0</span>
+                            </p>
+                        </div>
+                        <input
+                            type="range"
+                            id="rating"
+                            v-model.number="rating"
+                            min="0"
+                            max="50"
+                            step="1"
+                            aria-label="Valitse arvio asteikolla 1–50"
+                            class="mt-3 w-full cursor-pointer"
+                            :style="{ '--rating-stars': `url(${ratingStarsUrl})`, '--rating-percent': `${(rating / 50) * 100}%` }"
+                        >
+                        <div class="flex justify-between text-xs text-slate-400" aria-hidden="true">
+                            <span>1</span>
+                            <span>5.0</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!--Asetukset-->
