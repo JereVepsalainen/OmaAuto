@@ -8,24 +8,27 @@ export async function Kayttajankuvanhaku(targetId = "kayttajaNappi") {
     const kayttajatiedot = await kayttajatietoVastaus.json();
     const tiedot = kayttajatiedot[0];
 
-    if (!tiedot?.pfp) {
+    if (!tiedot) {
         return false;
     }
 
+    const nimet = document.querySelectorAll(".OmaKNimi");
     const nappi = document.getElementById(targetId);
 
-    if (!nappi) {
-        return false;
-    }
+    nimet.forEach(nimi => {
+        nimi.textContent += `${tiedot.etunimi ?? ""} ${tiedot.sukunimi ?? ""}`.trim();
+    });
 
-    nappi.style.backgroundImage = `url("${tiedot.pfp}")`;
-    nappi.style.backgroundSize = "cover";
-    nappi.style.backgroundPosition = "center";
-    nappi.style.backgroundRepeat = "no-repeat";
+    if (nappi && tiedot.pfp) {
+        nappi.style.backgroundImage = `url("${tiedot.pfp}")`;
+        nappi.style.backgroundSize = "cover";
+        nappi.style.backgroundPosition = "center";
+        nappi.style.backgroundRepeat = "no-repeat";
+    }
 
     return true;
 }
 
 export async function TiettyKayPfp() {
-    
+
 }

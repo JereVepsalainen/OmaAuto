@@ -1155,6 +1155,16 @@ if($metodi === "DELETE"){
         }
     }
 
+    //Käyttäjän poisto
+    if($tarkoitus === "KayttajanPoisto") {
+        if(isset($_SESSION["kayttajaID"])){
+            
+        }
+        else{
+            vastaus("Et ole kirjautunut sisään");
+        }
+    }
+
     //===================
     //Admin toiminnot
     //===================

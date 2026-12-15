@@ -104,24 +104,29 @@ export async function autojenNaytto(event) {
         orderby
     });
 
-    const kayttajatietoVastaus = await fetch("/Api/api.php?haku=kayttajatieto");
+    let kayttajaID = urlParametrit.get("kayttajaID");
+    if (!kayttajaID) {
+        const kayttajatietoVastaus = await fetch("/Api/api.php?haku=kayttajatieto");
 
-    if (!kayttajatietoVastaus.ok) {
-        throw new Error(`Käyttäjätietojen haku epäonnistui: ${kayttajatietoVastaus.status}`);
+        if (!kayttajatietoVastaus.ok) {
+            throw new Error(`Käyttäjätietojen haku epäonnistui: ${kayttajatietoVastaus.status}`);
+        }
+
+        const kayttajatiedot = await kayttajatietoVastaus.json();
+        if (!Array.isArray(kayttajatiedot) || kayttajatiedot.length === 0) {
+            throw new Error("Käyttäjätietoja ei löytynyt");
+        }
+
+        kayttajaID = String(kayttajatiedot[0].kayttajaID);
     }
 
-    const kayttajatiedot = await kayttajatietoVastaus.json();
-    if (!Array.isArray(kayttajatiedot) || kayttajatiedot.length === 0) {
-        throw new Error("Käyttäjätietoja ei löytynyt");
-    }
-
-    params.set("kayttajaID", String(kayttajatiedot[0].kayttajaID));
+    params.set("kayttajaID", kayttajaID);
 
     const lomakeparametrit = new URLSearchParams({
         haku: "kayttajanAutot",
         tila,
         orderby,
-        kayttajaID: String(kayttajatiedot[0].kayttajaID)
+        kayttajaID
     });
     window.history.replaceState(null, "", `${window.location.pathname}?${lomakeparametrit.toString()}`);
 
@@ -132,6 +137,39 @@ export async function autojenNaytto(event) {
     }
 
     const autot = await autotvastaus.json();
+    if (!Array.isArray(autot)) {
+        throw new Error("Autojen haun vastaus ei ollut kelvollinen.");
+    }
+
+    let myynnissaAutojenMaara;
+    if (tila === "Myynnissä") {
+        myynnissaAutojenMaara = autot.length;
+    } else if (tila === "Kaikki") {
+        myynnissaAutojenMaara = autot.filter(auto => auto.kauppatila === "myynnissä").length;
+    } else {
+        const myynnissaParams = new URLSearchParams({
+            haku: "kayttajanAutot",
+            tila: "Myynnissä",
+            orderby,
+            kayttajaID
+        });
+        const myynnissaVastaus = await fetch(`/Api/api.php?${myynnissaParams.toString()}`);
+
+        if (!myynnissaVastaus.ok) {
+            throw new Error(`Myynnissä olevien autojen haku epäonnistui: ${myynnissaVastaus.status}`);
+        }
+
+        const myynnissaAutot = await myynnissaVastaus.json();
+        if (!Array.isArray(myynnissaAutot)) {
+            throw new Error("Myynnissä olevien autojen vastaus ei ollut kelvollinen.");
+        }
+        myynnissaAutojenMaara = myynnissaAutot.length;
+    }
+
+    const myynnissaMaaraElementti = document.getElementById("myynnissa-auto-count");
+    if (myynnissaMaaraElementti) {
+        myynnissaMaaraElementti.textContent = String(myynnissaAutojenMaara);
+    }
 
     if (!paikka) {
         return;
@@ -460,4 +498,21 @@ export async function TietojenMuutto(from) {
         element.textContent = sahkoposti
     })
     return true
+}
+
+
+export async function PoistaKayttaja() {
+    const vastaus = await fetch("/Api/api.php", {
+        method: "DELETE",
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            muokkaus: "KayttajaPoisto",
+            etunimi: etunimi,
+            sukunimi: sukunimi,
+            sahkoposti: sahkoposti
+        })
+    });
 }

@@ -16,7 +16,9 @@ import ratingStarsUrl from '../assets/rating-stars-row.png'
 import {Kayttajankuvanhaku} from '../Javascript/KäyttäjäIcon.js'
 
 const kuvakeNakyvissa = ref(true)
-const rating = ref(1)
+const selfrating = ref(0)
+const kommenttiTeksti = ref('')
+const overRating = ref(0)
 
 function profiiliYla() {
     kuvaNaytto('profiilikuva', 'profiiliTausta', 'oma')
@@ -42,6 +44,11 @@ function profiiliPoisto() {
     }
 }
 
+function poistakommenntiTeksti() {
+    kommenttiTeksti.value = ''
+    selfrating.value = 0
+}
+
 //===
 //Salasanan vaihto
 //===
@@ -59,6 +66,10 @@ async function SalasanaVaihto(event) {
     } catch (error) {
         console.error(error)
     }
+}
+
+function KayttajanPoisto() {
+    PoistaKayttaja()
 }
 //===
 
@@ -117,7 +128,7 @@ onMounted(() => {
     <div id="profiiliTausta" class="rakenne bg-gray-200 rounded-2xl shadow-xl 2xl:w-[70%] h-auto m-auto p-8 mt-4 bg-cover bg-center bg-no-repeat">
 
         <div class="relative flex items-start gap-8">
-            <img src="/src/assets/kesakuu.jpg" alt="profiilikuva" class="h-48 w-48 rounded-full object-cover shadow-xl/20" id="profiilikuva">
+            <img src="/src/assets/kesakuu.jpg" alt="profiilikuva" class="h-48 w-48 max-sm:h-24 max-sm:w-24 rounded-full object-cover shadow-xl/20" id="profiilikuva">
             
             <div class="my-auto bg-white/30 backdrop-blur-md p-3 rounded-xl px-6">
                 <p id="nimi" class="text-black text-4xl font-bold text-shadow-lg/20 max-sm:text-xl">Nimi</p>
@@ -144,40 +155,112 @@ onMounted(() => {
         <div class="bg-white flex-grow rounded-xl h-auto shadow-lg p-8">
 
             <!--Preview-->
-            <div class="hidden " id="Preview">
+            <div class="" id="Preview">
 
-                <div class="grid gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-center sm:p-7">
-                    <div class="w-full items-center gap-4">
-                        <div id="profiiliKayttajaNappi" class="h-10 w-10 shrink-0 rounded-full bg-slate-200 bg-cover bg-center"></div>
-                        <h2>Lisää commentti</h2>
-                        
-                        <input type="text" class="border-2 rounded-xl text-xl p-1 w-full">
+                <!--Oma Preview pikku osa-->
+                <div class=" bg-gray-200 rounded-xl mb-5 flex p-5">
+
+                    <div class="my-auto bg-neutral-100 rounded-xl p-4 shadow-xl">
+                        <div class="flex gap-5">
+                            <svg class="w-9 h-9" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M135.2 117.4l-26.1 74.6 293.8 0-26.1-74.6C372.3 104.6 360.2 96 346.6 96L165.4 96c-13.6 0-25.7 8.6-30.2 21.4zM39.6 196.8L74.8 96.3C88.3 57.8 124.6 32 165.4 32l181.2 0c40.8 0 77.1 25.8 90.6 64.3l35.2 100.5c23.2 9.6 39.6 32.5 39.6 59.2l0 192c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32l0-32-320 0 0 32c0 17.7-14.3 32-32 32l-32 0c-17.7 0-32-14.3-32-32L0 256c0-26.7 16.4-49.6 39.6-59.2zM128 304a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zm288 32a32 32 0 1 0 0-64 32 32 0 1 0 0 64z"/></svg>
+                            <p class="text-xl" id="myynnissa-auto-count">0</p>
+                        </div>
+                        <h2>Autoa myynnissä</h2>
                     </div>
-                    
-                    <div class="rounded-xl bg-slate-50 p-4 sm:max-w-[420px] sm:justify-self-end sm:p-5">
-                        <div class="flex items-center justify-between">
-                            <label for="rating" class="text-sm font-medium text-slate-700">Arvio</label>
-                            <p class="font-semibold tabular-nums text-slate-900">
-                                {{ (rating / 10).toFixed(1) }} <span class="font-normal text-slate-500">/ 5.0</span>
-                            </p>
+
+                    <div class="ml-auto my-auto">
+                        
+                        <div class="rounded-xl bg-slate-50 p-4 lg:justify-self-end lg:p-5 aspect-5/1 flex gap-5">
+                            <div class="flex items-center justify-between gap-8">
+                                <label for="over-rating" class="text-sm font-medium text-slate-700">Keskiarvio: </label>
+                                <div>
+                                    <p class="font-semibold tabular-nums text-slate-900">
+                                        {{ (overRating / 10).toFixed(1) }}/5.0
+                                    </p>
+                                </div>
+                            </div>
+                            <div
+                                class="rating-slider mt-3 w-60 shrink-0"
+                                :style="{ '--rating-stars': `url(${ratingStarsUrl})`, '--rating-percent': `${(overRating / 50) * 100}%` }"
+                            >
+                                <input
+                                    type="range"
+                                    id="over-rating"
+                                    v-model.number="overRating"
+                                    min="0"
+                                    max="50"
+                                    step="1"
+                                    value="5"
+                                    aria-label="Valitse keskiarvio asteikolla 0–5"
+                                    class="rating-slider__input cursor-pointer"
+                                >
+                            </div>
+                            
                         </div>
-                        <input
-                            type="range"
-                            id="rating"
-                            v-model.number="rating"
-                            min="0"
-                            max="50"
-                            step="1"
-                            aria-label="Valitse arvio asteikolla 1–50"
-                            class="mt-3 w-full cursor-pointer"
-                            :style="{ '--rating-stars': `url(${ratingStarsUrl})`, '--rating-percent': `${(rating / 50) * 100}%` }"
-                        >
-                        <div class="flex justify-between text-xs text-slate-400" aria-hidden="true">
-                            <span>1</span>
-                            <span>5.0</span>
-                        </div>
+
                     </div>
                 </div>
+
+
+                <!--Kommenttien lisäy osa-->
+                <div class=" rounded-2xl border border-slate-200 bg-white p-5 shadow-sm  sticky top-8">
+                    <div class="lg:flex gap-5">
+                        <div class="w-full items-center gap-4">
+                            
+                            <button class="flex gap-4">
+                                <div id="profiiliKayttajaNappi" class="h-10 w-10 shrink-0 rounded-full bg-slate-200 bg-cover bg-center"></div>
+                                <p class="OmaKNimi text-lg"></p>
+                            </button>
+                            
+                            
+
+                            <h2>Lisää commentti</h2>
+                            
+                            <textarea v-model="kommenttiTeksti" name="comment" id="KirjKom" required class="min-h-10 w-full rounded-xl border border-slate-300 p-2 text-base transition-colors focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100 duration-300"></textarea>
+                        </div>
+                        
+                        <div class="rounded-xl bg-slate-50 p-4 lg:w-54 lg:justify-self-end lg:p-5 aspect-5/1">
+                            <div class="flex items-center justify-between">
+                                <label for="self-rating" class="text-sm font-medium text-slate-700">Arvio</label>
+                                <p class="font-semibold tabular-nums text-slate-900">
+                                    {{ (selfrating) }} <span class="font-normal text-slate-500">/ 5</span>
+                                </p>
+                            </div>
+                            <div
+                                class="rating-slider mt-3 w-full"
+                                :style="{ '--rating-stars': `url(${ratingStarsUrl})`, '--rating-percent': `${(selfrating / 5) * 100}%` }"
+                            >
+                                <input
+                                    type="range"
+                                    id="self-rating"
+                                    v-model.number="selfrating"
+                                    min="1"
+                                    max="5"
+                                    step="1"
+                                    value="0"
+                                    aria-label="Valitse arvio asteikolla 1–5"
+                                    class="rating-slider__input cursor-pointer"
+                                >
+                            </div>
+                            <div class="flex justify-between text-xs text-slate-400" aria-hidden="true">
+                                <span>1</span>
+                                <span>5</span>
+                            </div>
+                        </div>
+
+                        
+                        
+                    </div>
+                   
+
+                    <div class="w-full mt-2 border-t-3 border-gray-200 flex gap-5 ">
+                        <button type="button" @click="poistakommenntiTeksti" class="ml-auto shadow-sm/10 hover:bg-red-300 rounded-full mt-2 text-xl p-1 px-5 transition-color duration-400">Peru</button>
+                        <input type="submit" :disabled="!kommenttiTeksti.trim()" class="rounded-full mt-2 text-xl p-1 px-5 text-white transition-colors duration-300 bg-blue-600 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed" value="Lähetä" id="KommenttiSub">
+                    </div>
+                    
+                </div>
+                <br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
+
             </div>
 
             <!--Asetukset-->
@@ -297,12 +380,13 @@ onMounted(() => {
                     </form>
 
 
+                    <button type="button" @click="KayttajanPoisto">Poista Käyttäjä</button>
 
                 </div>
             </div>
 
             <!--Autot-->
-            <div class="" id="Cars">
+            <div class="hidden" id="Cars">
                 <h1>Listatut autot</h1>
                 <p class="sahkoposti">Sähköposti</p>
                 <br>
