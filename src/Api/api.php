@@ -123,6 +123,33 @@ if($metodi === "POST"){
         vastaus("Uloskirjautuminen onnistui");
     }
 
+    //Kirjautuneen käyttäjän tilin deaktivointi
+    elseif($tarkoitus === "KayttajaPoisto"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $kayttajaID = (int)$_SESSION["kayttajaID"];
+        $sql = $conn->prepare(
+            "SELECT rooli FROM Kayttaja WHERE kayttajaID = ?"
+        );
+        $sql->execute([$kayttajaID]);
+        $kayttaja = $sql->fetch(PDO::FETCH_ASSOC);
+
+        if(!$kayttaja){
+            vastaus("Käyttäjää ei löytynyt", 404);
+        }
+        if($kayttaja["rooli"] === "admin"){
+            vastaus("Ylläpitäjätiliä ei voi deaktivoida", 403);
+        }
+
+        $sql = $conn->prepare(
+            "UPDATE Kayttaja SET aktiivinen = 0 WHERE kayttajaID = ?"
+        );
+        $sql->execute([$kayttajaID]);
+        vastaus("Käyttäjätili deaktivoitu");
+    }
+
     //Käyttäjä rekisteröinti
     elseif($tarkoitus === "rekisterointi"){
         $etunimi = trim($data["etunimi"] ?? "");
@@ -335,14 +362,15 @@ if($metodi === "POST"){
 
     //Käyttäjätilin aktivointi ja deaktivointi
     elseif($tarkoitus === "adminKayttajaTila"){
-        if(!onYllapitaja()){
-            vastaus("Sinun pitää olla sivuston ylläpitäjä", 403);
-        }
-
         $id = filter_var($data["kayttajaID"] ?? null, FILTER_VALIDATE_INT);
         $aktiivinen = $data["aktiivinen"] ?? null;
+
         if($id === false || $id < 1 || !in_array($aktiivinen, [0, 1, "0", "1"], true)){
             vastaus("Virheelliset käyttäjätilin tiedot", 400);
+        }
+
+        if(!onYllapitaja() && $_SESSION["kayttajaID"] == $id){
+            vastaus("Sinun pitää olla sivuston ylläpitäjä", 403);
         }
 
         $kayttajaHaku = $conn->prepare(
@@ -827,6 +855,7 @@ if($metodi === "GET"){
                          Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva,
                          Autot.maakunta, Ajoneuvolajit.laji, Merkki.merkki AS merkki,
                          Malli.malli AS malli,
+                         Autot.omistaja AS omistajaID,
                          CONCAT(Kayttaja.etunimi, ' ', Kayttaja.sukunimi) AS omistaja,
                          Kayttaja.sahkoposti AS sahkoposti,
                          Autot.kuva
@@ -842,6 +871,17 @@ if($metodi === "GET"){
             $sql = $conn->prepare($query);
             $sql->execute($parametrit);
             $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
+
+            $kirjautunutKayttajaID = isset($_SESSION["kayttajaID"])
+                ? (int)$_SESSION["kayttajaID"]
+                : null;
+
+            foreach($tiedot as &$auto){
+                $auto["omaAuto"] = $kirjautunutKayttajaID !== null
+                    && (int)$auto["omistajaID"] === $kirjautunutKayttajaID;
+                unset($auto["omistajaID"]);
+            }
+            unset($auto);
 
             header("Content-Type: application/json; charset=utf-8");
             echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
@@ -1127,31 +1167,36 @@ if($metodi === "DELETE"){
 
     //Autojen poisto
     if($tarkoitus === "autonPoisto"){
-        $autoID = trim($data["autoID"] ?? "");
+        $autoID = filter_var($data["autoID"] ?? null, FILTER_VALIDATE_INT);
         
         if(!isset($_SESSION["kayttajaID"])){
-            vastaus("Kirjaudu sisään ensin", 400);
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+        if($autoID === false || $autoID < 1){
+            vastaus("Virheellinen auto-ID", 400);
         }
 
         //Käyttäjän omistaa auton tarkistus
         $sql = $conn->prepare(
                 "SELECT * FROM Autot WHERE omistaja = ? AND autoID = ?"
         );
-            $sql->execute([$_SESSION["kayttajaID"], $autoID]);
+        $sql->execute([$_SESSION["kayttajaID"], $autoID]);
 
         $kayttaja = $sql->fetchAll(PDO::FETCH_ASSOC);
         
         if(!$kayttaja){
-            vastaus("Autoa ei löydy", 400);
+            vastaus("Autoa ei löydy", 404);
         }
-        try{
-        if($kayttaja){
-            $sql = "DELETE FROM Autot WHERE autoID=?";
-        }
-        $sql->execute($autoID);
-        vastaus("Auto poitettu");
+
+        try {
+            $sql = $conn->prepare(
+                "UPDATE Autot SET kauppatila = 'poistettu' WHERE autoID = ?"
+            );
+            $sql->execute([$autoID]);
+            vastaus("Auto poistettu");
         } catch(PDOException $e) {
-        vastaus("Virhe poistamisessa ". $e->getMessage(), 400);
+            error_log("Auton poistaminen epäonnistui: " . $e->getMessage());
+            vastaus("Virhe poistamisessa", 500);
         }
     }
 

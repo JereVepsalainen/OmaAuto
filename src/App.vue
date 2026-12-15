@@ -85,7 +85,7 @@ async function kirjauduUlos() {
         @etusivu="nykyinenNakyma = 'etusivu'"
       />
       <Viesti v-else-if="nykyinenNakyma === 'viesti'" />
-      <Profiili v-else-if="nykyinenNakyma === 'profiili'" />
+      <Profiili v-else-if="nykyinenNakyma === 'profiili'" @logout="kirjauduUlos" />
       <Rekisteroityminen
         v-else
         @login="nykyinenNakyma = 'kirjautuminen'"

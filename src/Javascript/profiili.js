@@ -186,6 +186,7 @@ export async function autojenNaytto(event) {
     }
 
     for (const auto of autot) {
+        
 
         const linkki = document.createElement("a");
         linkki.href = `/?auto=${encodeURIComponent(auto.autoID)}`;
@@ -193,7 +194,7 @@ export async function autojenNaytto(event) {
 
         const kortti = document.createElement("div");
         kortti.classList.add("bg-gray-100", "mt-2", "p-2", "rounded-lg", "border-gray-150", "border-1", "kortti-using")
-        kortti.classList.add("flex", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse");
+        kortti.classList.add("flex", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse", "gap-3");
 
         const korttiKuva = document.createElement("img");
 
@@ -250,6 +251,70 @@ export async function autojenNaytto(event) {
 
         linkki.appendChild(kortti);
         paikka.appendChild(linkki);
+
+        //Antaa muokkausvaihtoehtoja jos katsot omia autoja
+        if (auto.omaAuto && auto.kauppatila !== "myyty") {
+
+            const nappiPaikka = document.createElement("div");
+            nappiPaikka.classList.add("flex", "gap-5", "p-3");
+
+            if(auto.kauppatila !== "poistettu"){
+            const poistoNappi = document.createElement("button");
+            const muokkausNappi = document.createElement("button");
+
+            poistoNappi.textContent = "Poista";
+            muokkausNappi.textContent = "Muokkaa";
+
+            poistoNappi.type = "button";
+            poistoNappi.addEventListener("click", async (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (!window.confirm("Haluatko poistaa tämän auton?")) {
+                    return;
+                }
+
+                try {
+                    const vastaus = await fetch("/Api/api.php", {
+                        method: "DELETE",
+                        credentials: "include",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            poisto: "autonPoisto",
+                            autoID: auto.autoID
+                        })
+                    });
+                    const tulos = await vastaus.json().catch(() => ({
+                        message: "Auton poistaminen epäonnistui"
+                    }));
+
+                    if (!vastaus.ok) {
+                        alert(tulos.message);
+                        return;
+                    }
+
+                    await autojenNaytto();
+                } catch (error) {
+                    alert(error.message);
+                }
+            });
+
+            poistoNappi.className = ("p-2 px-5 hover:bg-red-200 shadow-xl transition-color duration-200 rounded-full");
+            muokkausNappi.className = ("ml-auto bg-fuchsia-400 rounded-full p-2 px-5 text-xl text-white hover:scale-105 transition duration-300");
+
+            nappiPaikka.appendChild(muokkausNappi);
+            nappiPaikka.appendChild(poistoNappi);
+            }else{
+
+                const aktivoiNappi = document.createElement("button");
+
+                aktivoiNappi.className = ("p-2 px-5 hover:bg-emerald-400 bg-emerald-100 shadow-xl transition-color duration-200 rounded-full")
+            }
+            
+            paikka.appendChild(nappiPaikka);
+        }
     }
 }
 
@@ -502,17 +567,48 @@ export async function TietojenMuutto(from) {
 
 
 export async function PoistaKayttaja() {
+    let nimi = ""
+    let kayttajaID = ""
+    try{
+        const KaytNimiVastaus = await fetch("/Api/api.php?haku=kayttajatieto", {
+            credentials: "include"
+        })
+        const Nimitulos = await KaytNimiVastaus.json().catch(() => []);
+
+        if (!KaytNimiVastaus.ok || !Array.isArray(Nimitulos) || Nimitulos.length === 0) {
+            alert("Käyttäjätietojen haku epäonnistui")
+            return false
+        }
+
+        nimi = Nimitulos[0].sahkoposti
+        kayttajaID = Nimitulos[0].kayttajaID
+    }catch(error) {
+        alert("virhe " + error)
+        return false
+    }
+
+    if (!window.confirm("Haluatko deaktivoida käyttäjän " + nimi)) return
+
     const vastaus = await fetch("/Api/api.php", {
-        method: "DELETE",
+        method: "POST",
         credentials: "include",
         headers: {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            muokkaus: "KayttajaPoisto",
-            etunimi: etunimi,
-            sukunimi: sukunimi,
-            sahkoposti: sahkoposti
+            posti: "KayttajaPoisto",
+            kayttajaID: kayttajaID,
+            aktiivinen: 0
         })
     });
+
+    const tulos = await vastaus.json().catch(() => ({ message: "Käyttäjätilin deaktivointi epäonnistui" }))
+
+    if (!vastaus.ok) {
+        alert(tulos.message)
+        return false
+    }
+
+    return true
 }
+

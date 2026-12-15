@@ -12,8 +12,11 @@ import { salasanaVaihto } from '../Javascript/profiili.js'
 import { TietojenMuutto } from '../Javascript/profiili.js'
 import { kuvaNaytto } from '../Javascript/profiilikuva.js'
 import { titteliHaku } from '../Javascript/profiili.js'
+import { PoistaKayttaja } from '../Javascript/profiili.js'
 import ratingStarsUrl from '../assets/rating-stars-row.png'
 import {Kayttajankuvanhaku} from '../Javascript/KäyttäjäIcon.js'
+
+const emit = defineEmits(['logout'])
 
 const kuvakeNakyvissa = ref(true)
 const selfrating = ref(0)
@@ -68,8 +71,11 @@ async function SalasanaVaihto(event) {
     }
 }
 
-function KayttajanPoisto() {
-    PoistaKayttaja()
+async function KayttajanPoisto() {
+    const poistettu = await PoistaKayttaja()
+    if (poistettu) {
+        emit('logout')
+    }
 }
 //===
 
@@ -377,11 +383,16 @@ onMounted(() => {
 
                         <input type="submit" value="Päivitä"  class="bg-blue-600 p-3 px-8 rounded-xl text-white text-xl hover:bg-blue-800 transition-color duration-200">
 
-                    </form>
+                    </form> 
+                    <br>
+                    <br>
+                    <hr>
+                    <br>
 
-
-                    <button type="button" @click="KayttajanPoisto">Poista Käyttäjä</button>
-
+                    
+                    <button type="button" @click="KayttajanPoisto" class="text-red-600 font-semibold ">
+                        Deaktivoi käyttäjä
+                    </button>
                 </div>
             </div>
 
