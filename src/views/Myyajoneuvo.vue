@@ -161,12 +161,7 @@ async function nappi(event) {
         merkkimaara.value = 0
         const kuvapaikka = document.getElementById("kuvaPaikka")
         if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
-    } catch (error) {
-        console.error("Auton lisääminen epäonnistui:", error)
-        latausViesti.value = error instanceof Error
-            ? error.message
-            : "Autoa ei voitu lisätä"
-    }
+    } 
 }
 
 
