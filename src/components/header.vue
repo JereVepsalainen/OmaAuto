@@ -1,11 +1,12 @@
 <script setup lang="js">
 import { faEuroSign, faRightToBracket, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import oaLogo from '../assets/OA.svg'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Kayttajankuvanhaku } from '../Javascript/KäyttäjäIcon';
 
 
 
-const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout', 'viesti'])
+const emit = defineEmits(['login', 'signup', 'myyajoneuvo', 'etusivu', 'admin', 'logout', 'viesti', 'profiili'])
 const props = defineProps({
   userEmail: {
     type: String,
@@ -40,7 +41,28 @@ function avaaViesti() {
   isOpen.value = false
 }
 
-onMounted(() => document.addEventListener('click', suljeValikkoUlkopuolelta))
+function avaaProfiili() {
+  emit('profiili')
+  isOpen.value = false
+}
+
+function profiiliKuva() {
+  Kayttajankuvanhaku().catch(error => {
+    console.error('Käyttäjäkuvan lataaminen epäonnistui:', error)
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('click', suljeValikkoUlkopuolelta) 
+  if (props.userEmail) {
+    profiiliKuva()
+  }
+})
+watch(() => props.userEmail, userEmail => {
+  if (userEmail) {
+    profiiliKuva()
+  }
+})
 onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuolelta))
 </script>
 
@@ -111,10 +133,12 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
           :aria-expanded="isOpen"
           aria-controls="profile-menu"
           aria-haspopup="menu"
+          id="kayttajaNappi"
           @click="isOpen = !isOpen"
-          class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-lg font-bold text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-100 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600  object-cover"
         >
           {{ props.userEmail.charAt(0).toUpperCase() }}
+          
           </button>
           <div
             v-if="isOpen"
@@ -123,11 +147,18 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
             role="menu"
             @click.stop
           >
-            <div class="border-b border-slate-100 px-3 py-2">
-              <p class="truncate text-sm  font-semibold text-slate-900">{{ props.userEmail }}</p>
+            <div class="border-b border-slate-100 px-3 py-2 hover:bg-slate-100 rounded-lg">
+              <button 
+              type="button"
+              role="menuitem"
+              @click="avaaProfiili"
+              class="w-full h-full text-left"
+              >
+              <p class="truncate text-sm font-semibold text-slate-900">{{ props.userEmail }}</p>
               <p class="text-xs text-slate-500">
                 {{ props.userRole === 'kayttaja' ? 'Käyttäjä' : props.userRole === 'admin' ? 'Admin' : props.userRole }}
               </p>
+              </button>
             </div>
             <button
               v-if="props.userRole === 'admin'"

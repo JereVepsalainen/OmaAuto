@@ -9,10 +9,17 @@ import Myyajoneuvo from './views/Myyajoneuvo.vue'
 import Autonakyma from './views/TiettyAuto.vue'
 import Admin from './views/Admin.vue'
 import Viesti from './views/Viesti.vue'
+import Profiili from './views/profiili.vue'
 
+const urlParametrit = new URLSearchParams(window.location.search)
 const nykyinenNakyma = ref(
-  new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
+  urlParametrit.has('auto')
+    ? 'autonakyma'
+    : urlParametrit.has('muokkaa')
+      ? 'myyajoneuvo'
+      : 'etusivu'
 )
+const muokattavaAutoID = urlParametrit.get('muokkaa') || ''
 const kirjautunutSahkoposti = ref('')
 const kayttajanRooli = ref('')
 const viestinAutoId = ref('')
@@ -87,7 +94,7 @@ async function kirjauduUlos() {
 <template>
   <div class="min-h-screen flex flex-col">
     <Header
-      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti'"
+      v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti' || nykyinenNakyma === 'profiili'"
       :user-email="kirjautunutSahkoposti"
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
@@ -97,6 +104,7 @@ async function kirjauduUlos() {
       @admin="nykyinenNakyma = 'admin'"
       @viesti="avaaViestit"
       @logout="kirjauduUlos"
+      @profiili="nykyinenNakyma = 'profiili'"
     />
     <main class="flex-grow">
       <Etusivu v-if="nykyinenNakyma === 'etusivu'" />
@@ -108,6 +116,7 @@ async function kirjauduUlos() {
       />
       <Myyajoneuvo
         v-else-if="nykyinenNakyma === 'myyajoneuvo'"
+        :auto-id="muokattavaAutoID"
         @etusivu="naytaEtusivu"
       />
       <Autonakyma
@@ -119,10 +128,8 @@ async function kirjauduUlos() {
         v-else-if="nykyinenNakyma === 'admin'"
         @etusivu="nykyinenNakyma = 'etusivu'"
       />
-
-      <Viesti v-else-if="nykyinenNakyma === 'viesti'"
-      :auto-id="viestinAutoId"
-      />
+      <Viesti v-else-if="nykyinenNakyma === 'viesti'" />
+      <Profiili v-else-if="nykyinenNakyma === 'profiili'" @logout="kirjauduUlos" />
       <Rekisteroityminen
         v-else
         @login="nykyinenNakyma = 'kirjautuminen'"
