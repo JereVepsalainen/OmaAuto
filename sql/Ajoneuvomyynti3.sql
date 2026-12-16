@@ -131,6 +131,7 @@ CREATE TABLE `Viestiryhma` (
 
 CREATE TABLE `Viestit` (
   `viestiID` int NOT NULL,
+  `ryhmaID` int NOT NULL,
   `viesti` varchar(300) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL,
   `lahettajaID` int DEFAULT NULL,
   `tila` varchar(20) DEFAULT NULL,
@@ -189,6 +190,7 @@ ALTER TABLE `Viestiryhmä`
 --
 ALTER TABLE `Viestit`
   ADD PRIMARY KEY (`viestiID`),
+  ADD KEY `fk_ryhma` (`ryhmaID`),
   ADD KEY `fk_lahettaja` (`lahettajaID`);
 
 --
@@ -267,6 +269,7 @@ ALTER TABLE `Viestiryhmä`
 -- Rajoitteet taululle `Viestit`
 --
 ALTER TABLE `Viestit`
+  ADD CONSTRAINT `fk_ryhma` FOREIGN KEY (`ryhmaID`) REFERENCES `Viestiryhma` (`viestiID`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_lahettaja` FOREIGN KEY (`lahettajaID`) REFERENCES `Kayttaja` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 COMMIT;
 

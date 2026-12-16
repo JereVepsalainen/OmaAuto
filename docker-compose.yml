@@ -14,7 +14,7 @@ services:
     restart: always
     volumes:
       - dbdata:/var/lib/mysql
-      - ./sql/Ajoneuvomyynti3.sql:/docker-entrypoint-initdb.d/001-ajoneuvomyynti.sql:ro
+      - ./sql/Ajoneuvomyynti4.sql:/docker-entrypoint-initdb.d/001-ajoneuvomyynti.sql:ro
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: Ajoneuvomyynti
