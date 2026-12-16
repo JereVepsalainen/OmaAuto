@@ -1106,7 +1106,8 @@ if($metodi === "PUT"){
     $tarkoitus = trim($data["muokkaus"] ?? "");
 
     //Autojen muokkaaminen
-    if ($tarkoitus === "automuokkaus") {
+    // Autojen muokkaaminen
+if ($tarkoitus === "automuokkaus") {
     if (!isset($_SESSION["kayttajaID"])) {
         vastaus("Kirjaudu ensin sisään", 400);
     }
@@ -1119,7 +1120,7 @@ if($metodi === "PUT"){
     $hinta = trim((string)($data["hinta"] ?? ""));
     $osoite = trim((string)($data["osoite"] ?? ""));
     $kunto = trim((string)($data["kunto"] ?? ""));
-    $vimhuolto = trim((string)($data["vimhuolto"] ?? null));
+    $vimhuoltoRaw = trim((string)($data["vimhuolto"] ?? ""));
     $moottoritilavuus = trim((string)($data["moottoritilavuus"] ?? ""));
     $mittarilukema = trim((string)($data["mittarilukema"] ?? ""));
     $vetotapa = trim((string)($data["vetotapa"] ?? ""));
@@ -1185,9 +1186,10 @@ if($metodi === "PUT"){
     }
     $malli = ($malli === "") ? null : (int)$malli;
 
-    if ($vimhuolto !== "" && !datecheck($vimhuolto)) {
+    if ($vimhuoltoRaw !== "" && !datecheck($vimhuoltoRaw)) {
         vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle: vimhuolto", 400);
     }
+    $vimhuolto = ($vimhuoltoRaw === "") ? null : $vimhuoltoRaw;
 
     if (
         $hinta <= 0 || $hinta > 9999999999 ||
@@ -1202,45 +1204,59 @@ if($metodi === "PUT"){
         vastaus("Kentässä on liian pitkä tai virheellinen arvo", 400);
     }
 
-    if(!isset($_SESSION["kayttajaID"])){
-        vastaus("Kirjaudu sisään");
+    $sql = $conn->prepare(
+        "UPDATE Autot 
+        SET 
+            ajoneuvolaji = ?, 
+            merkki = ?, 
+            malli = ?, 
+            vuosimalli = ?, 
+            hinta = ?, 
+            osoite = ?, 
+            kauppatila = ?, 
+            kunto = ?, 
+            vimhuolto = ?, 
+            moottoritilavuus = ?, 
+            mittarilukema = ?, 
+            vetotapa = ?, 
+            vari = ?, 
+            lisatieto = ?, 
+            vaihteisto = ?, 
+            julkpaiva = ?, 
+            maakunta = ?, 
+            kuva = ?
+        WHERE autoID = ? AND omistaja = ?"
+    );
+
+    try {
+        $sql->execute([
+            $ajoneuvolaji,
+            $merkki,
+            $malli,
+            $vuosimalli,
+            $hinta,
+            $osoite,
+            "myynnissä",
+            $kunto,
+            $vimhuolto,
+            $moottoritilavuus,
+            $mittarilukema,
+            $vetotapa,
+            $vari,
+            $lisatieto,
+            $vaihteisto,
+            date("Y-m-d"),
+            $maakunta,
+            $kuva,
+            $autoID,
+            $_SESSION["kayttajaID"]
+        ]);
+        vastaus("Auton päivittäminen onnistui");
+    } catch (PDOException $e) {
+        error_log("Auton päivittäminen epäonnistui: " . $e->getMessage());
+        vastaus("Auton päivittäminen epäonnistui.", 500);
     }
-        //==================
-
-        $sql = $conn->prepare(
-            "UPDATE Autot 
-            SET 
-                ajoneuvolaji = ?, 
-                merkki = ?, 
-                malli = ?, 
-                vuosimalli = ?, 
-                hinta = ?, 
-                osoite = ?, 
-                kauppatila = ?, 
-                kunto = ?, 
-                vimhuolto = ?, 
-                moottoritilavuus = ?, 
-                mittarilukema = ?, 
-                vetotapa = ?, 
-                vari = ?, 
-                lisatieto = ?, 
-                vaihteisto = ?, 
-                julkpaiva = ?, 
-                maakunta = ?, 
-                kuva = ?
-            WHERE autoID = ? AND omistaja= ?"
-        );
-
-        try {
-            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva, $autoID, $_SESSION["kayttajaID"]]);
-            vastaus("Auton päivittäminen onnistui");
-
-        } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
-            error_log("Auton päivittäminen epäonnistui: " . $e->getMessage());
-            vastaus("Auton päivittäminen epäonnistui.", 500);
-        }
-
-    }
+}
 
     //Käyttäjän salasanan vaihto
     elseif($tarkoitus === "salasananVaihto"){
