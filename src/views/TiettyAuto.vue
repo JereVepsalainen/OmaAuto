@@ -6,6 +6,17 @@ import pfpImage from '../assets/elokuu.jpg'
 
 const emit = defineEmits(['etusivu', 'viesti'])
 
+function Kredir () {
+    const kayttajaID = document.getElementById("KayttajaRed")?.dataset.kayttajaId
+    if (!kayttajaID || !/^\d+$/.test(kayttajaID)) {
+        console.error("Omistajan profiilia ei voi avata ilman kelvollista käyttäjä-ID:tä.")
+        return
+    }
+
+    const params = new URLSearchParams({ kayttajaID })
+    window.location.assign(`${window.location.pathname}?${params.toString()}${window.location.hash}`)
+}
+
 function lahetaViesti() {
     const autoid = new URLSearchParams(window.location.search).get('auto')
     emit("viesti", autoid)
@@ -113,15 +124,17 @@ onMounted(() => {
 </div>
 
 <div class="omistaja tausta bg-blue-500 h-auto lg:w-[60%] m-auto rounded-xl p-1 py-8 border-3 border-gray-300 mt-6 mb-6 grid grid-cols-3">
-
-    <div class="col-span-2 flex gap-8 ml-10">
+    <button type="button" id="KayttajaRed" @click="Kredir" class="ml-10 col-span-2">
+    <div class=" flex gap-8 ">
         <img :src="pfpImage" alt="Testiprofiilikuva" class="h-24 w-24 rounded-full object-cover">
         <div class="my-auto">
+            
             <p class="text-white text-xl" id="nimi">Nimi: </p>
             <p class="text-white text-xl" id="ala-sahkoposti">Sähköposti: </p>
+            
         </div>
     </div>
-
+    </button>
     <div class=" w-full h-full">
         <div class="flex justify-end mr-8 mt-6">
             <button 

@@ -37,7 +37,7 @@ app.post("/upload", upload.single("autokuva"), (req, res) => {
     }
 
     res.json({
-        imageUrl: `http://localhost:3000/uploads/${req.file.filename}`
+        imageUrl: `/uploads/${req.file.filename}`
     })
 })
 

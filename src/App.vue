@@ -17,10 +17,13 @@ const nykyinenNakyma = ref(
     ? 'autonakyma'
     : urlParametrit.has('muokkaa')
       ? 'myyajoneuvo'
+      : urlParametrit.has('kayttajaID')
+        ? 'profiili'
       : 'etusivu'
 )
 const muokattavaAutoID = urlParametrit.get('muokkaa') || ''
 const kirjautunutSahkoposti = ref('')
+const kirjautuneenKayttajanID = ref('')
 const kayttajanRooli = ref('')
 const viestinAutoId = ref('')
 
@@ -44,7 +47,9 @@ onMounted(async () => {
     if ( 
       kayttaja &&
       typeof kayttaja.sahkoposti === 'string' &&
-      typeof kayttaja.rooli === 'string'
+      typeof kayttaja.rooli === 'string' &&
+      kayttaja.kayttajaID !== undefined &&
+      kayttaja.kayttajaID !== null
     ) {
       paivitaKirjautuminen(kayttaja)
     }
@@ -70,7 +75,20 @@ viestinAutoId.value = typeof autoId === 'string' ? autoId : ''
 
 function paivitaKirjautuminen(kayttaja) {
   kirjautunutSahkoposti.value = kayttaja.sahkoposti
+  kirjautuneenKayttajanID.value = String(kayttaja.kayttajaID)
   kayttajanRooli.value = kayttaja.rooli
+}
+
+function avaaOmaProfiili(kayttajaID) {
+  if (!kayttajaID) {
+    console.error('Käyttäjän profiilia ei voi avata ilman käyttäjä-ID:tä.')
+    return
+  }
+
+  const params = new URLSearchParams()
+  params.set('kayttajaID', kayttajaID)
+  window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}${window.location.hash}`)
+  nykyinenNakyma.value = 'profiili'
 }
 
 async function kirjauduUlos() {
@@ -85,6 +103,7 @@ async function kirjauduUlos() {
     })
   } finally {
     kirjautunutSahkoposti.value = ''
+    kirjautuneenKayttajanID.value = ''
     kayttajanRooli.value = ''
     nykyinenNakyma.value = 'etusivu'
   }
@@ -96,6 +115,7 @@ async function kirjauduUlos() {
     <Header
       v-if="nykyinenNakyma === 'etusivu' || nykyinenNakyma === 'myyajoneuvo' || nykyinenNakyma === 'autonakyma' || nykyinenNakyma === 'admin' || nykyinenNakyma === 'viesti' || nykyinenNakyma === 'profiili'"
       :user-email="kirjautunutSahkoposti"
+      :user-id="kirjautuneenKayttajanID"
       :user-role="kayttajanRooli"
       @login="nykyinenNakyma = 'kirjautuminen'"
       @signup="nykyinenNakyma = 'rekisteroityminen'"
@@ -104,7 +124,7 @@ async function kirjauduUlos() {
       @admin="nykyinenNakyma = 'admin'"
       @viesti="avaaViestit"
       @logout="kirjauduUlos"
-      @profiili="nykyinenNakyma = 'profiili'"
+      @profiili="avaaOmaProfiili"
     />
     <main class="flex-grow">
       <Etusivu v-if="nykyinenNakyma === 'etusivu'" />

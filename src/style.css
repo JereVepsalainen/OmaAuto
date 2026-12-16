@@ -612,7 +612,9 @@ input[type="number"] {
 
 .rating-slider {
   position: relative;
-  height: 40px;
+  max-width: 220px;
+  min-height: 40px;
+  aspect-ratio: 765 / 138;
 }
 
 .rating-slider::before {
@@ -626,6 +628,18 @@ input[type="number"] {
   opacity: 0.3;
   pointer-events: none;
   content: "";
+}
+
+.rating-slider__fill {
+  position: absolute;
+  inset: 0;
+  background-image: var(--rating-stars);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% auto;
+  -webkit-mask-image: linear-gradient(to right, #000 0 var(--rating-percent), transparent var(--rating-percent) 100%);
+  mask-image: linear-gradient(to right, #000 0 var(--rating-percent), transparent var(--rating-percent) 100%);
+  pointer-events: none;
 }
 
 .rating-slider__input {

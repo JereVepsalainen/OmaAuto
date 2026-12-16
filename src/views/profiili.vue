@@ -16,6 +16,8 @@ import { PoistaKayttaja } from '../Javascript/profiili.js'
 import ratingStarsUrl from '../assets/rating-stars-row.png'
 import { Kayttajankuvanhaku } from '../Javascript/KäyttäjäIcon.js'
 import { NaytaKommentti } from '../Javascript/kommentit.js'
+import { KommentinLisays } from '../Javascript/kommentit.js'
+import { keskiarvo } from '../Javascript/kommentit.js'
 
 const emit = defineEmits(['logout'])
 
@@ -25,7 +27,18 @@ const kommenttiTeksti = ref('')
 const overRating = ref(0)
 
 function profiiliYla() {
-    kuvaNaytto('profiilikuva', 'profiiliTausta', 'oma')
+    const params = new URLSearchParams(document.location.search)
+    const tapa = params.get("kayttajaID")
+    kuvaNaytto('profiilikuva', 'profiiliTausta', tapa)
+}
+
+async function Kommentinlisaaminen(event) {
+    const lisatty = await KommentinLisays(event.currentTarget)
+    if (!lisatty) return
+
+    poistakommenntiTeksti()
+    document.getElementById("kommenttiKohta")?.replaceChildren()
+    await NaytaKommentti()
 }
 
 function tiedostoValittu(event) {
@@ -127,6 +140,14 @@ onMounted(() => {
     titteliHakua()
     omaKPfp()
     NaytaKommentti()
+    keskiarvo()
+        .then(arvio => {
+            overRating.value = arvio
+        })
+        .catch(error => {
+            console.error('Arvion keskiarvon haku epäonnistui:', error)
+            alert(`Arvion keskiarvon haku epäonnistui: ${error.message}`)
+        })
 })
 
 </script>
@@ -150,7 +171,7 @@ onMounted(() => {
     <div class="rakenne bg-gray-200 rounded-2xl shadow-xl 2xl:w-[70%] h-auto m-auto p-4 mt-4 lg:flex gap-4">
 
         <!--Vasen navigaatio seinä-->
-        <div class="bg-white lg:w-[20%] rounded-xl max-lg:border-2 max-lg:border-gray-400 lg:h-60 max-lg:h-20 shadow-lg max-lg:flex mb-5 sticky top-8">
+        <div class="bg-white lg:w-[20%] rounded-xl max-lg:border-2 max-lg:border-gray-400 lg:h-60 max-lg:h-20 shadow-lg max-lg:flex mb-5 sticky top-8 z-999">
             <button class="w-[90%] h-12 rounded-xl mt-4 lg:ml-3 bg-gray-200 hover:bg-gray-400 active:bg-black transition-color duration-300 hover:border-3 hover:border-dashed hover:text-white select-none max-lg:mx-3"
             @click="changeView">Preview</button>
             <button class="w-[90%] h-12 rounded-xl mt-4 lg:ml-3 bg-gray-200 hover:bg-gray-400 active:bg-black transition-color duration-300 hover:border-3 hover:border-dashed hover:text-white select-none max-lg:mx-3"
@@ -166,7 +187,7 @@ onMounted(() => {
             <div class="" id="Preview">
 
                 <!--Oma Preview pikku osa-->
-                <div class=" bg-gray-200 rounded-xl mb-5 flex p-5">
+                <div class=" bg-gray-200 rounded-xl mb-5 sm:flex p-5">
 
                     <div class="my-auto bg-neutral-100 rounded-xl p-4 shadow-xl">
                         <div class="flex gap-5">
@@ -176,9 +197,9 @@ onMounted(() => {
                         <h2>Autoa myynnissä</h2>
                     </div>
 
-                    <div class="ml-auto my-auto">
+                    <div class="ml-auto my-auto max-sm:mt-5">
                         
-                        <div class="rounded-xl bg-slate-50 p-4 lg:justify-self-end lg:p-5 aspect-5/1 flex gap-5">
+                        <div class="flex flex-col gap-4 rounded-xl bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4 ">
                             <div class="flex items-center justify-between gap-8">
                                 <label for="over-rating" class="text-sm font-medium text-slate-700">Keskiarvio: </label>
                                 <div>
@@ -188,7 +209,7 @@ onMounted(() => {
                                 </div>
                             </div>
                             <div
-                                class="rating-slider mt-3 w-60 shrink-0"
+                                class="rating-slider w-full min-w-0 sm:w-48 md:w-60 max-sm:h-20!"
                                 :style="{ '--rating-stars': `url(${ratingStarsUrl})`, '--rating-percent': `${(overRating / 50) * 100}%` }"
                             >
                                 <input
@@ -197,10 +218,11 @@ onMounted(() => {
                                     v-model.number="overRating"
                                     min="0"
                                     max="50"
+                                    disabled
                                     step="1"
                                     value="5"
                                     aria-label="Valitse keskiarvio asteikolla 0–5"
-                                    class="rating-slider__input cursor-pointer"
+                                    class="rating-slider__input cursor-default w-full!"
                                 >
                             </div>
                             
@@ -210,8 +232,9 @@ onMounted(() => {
                 </div>
 
 
-                <!--Kommenttien lisäy osa-->
-                <div class=" rounded-2xl border border-slate-200 bg-white p-5 shadow-sm  sticky top-8">
+                <!--Kommenttien lisäys osa-->
+                <div class=" rounded-2xl border border-slate-200 bg-white p-5 shadow-sm top-0 lg:sticky">
+                    <form @submit.prevent="Kommentinlisaaminen">
                     <div class="lg:flex gap-5">
                         <div class="w-full items-center gap-4">
                             
@@ -229,29 +252,38 @@ onMounted(() => {
                         
                         <div class="rounded-xl bg-slate-50 p-4 lg:w-54 lg:justify-self-end lg:p-5 aspect-5/1">
                             <div class="flex items-center justify-between">
-                                <label for="self-rating" class="text-sm font-medium text-slate-700">Arvio</label>
+                                <span id="self-rating-label" class="text-sm font-medium text-slate-700">Arvio</span>
                                 <p class="font-semibold tabular-nums text-slate-900">
                                     {{ (selfrating) }} <span class="font-normal text-slate-500">/ 5</span>
                                 </p>
                             </div>
                             <div
-                                class="rating-slider mt-3 w-full"
+                                class="rating-slider mt-3 w-full!"
                                 :style="{ '--rating-stars': `url(${ratingStarsUrl})`, '--rating-percent': `${(selfrating / 5) * 100}%` }"
                             >
-                                <input
-                                    type="range"
-                                    id="self-rating"
-                                    v-model.number="selfrating"
-                                    min="1"
-                                    max="5"
-                                    step="1"
-                                    value="0"
-                                    aria-label="Valitse arvio asteikolla 1–5"
-                                    class="rating-slider__input cursor-pointer"
-                                >
+                                <div class="rating-slider__fill " aria-hidden="true"></div>
+                                <div class="absolute inset-0 flex" role="group" aria-labelledby="self-rating-label">
+                                    <button
+                                        v-for="rating in 5"
+                                        :key="rating"
+                                        type="button"
+                                        :aria-label="`${rating} tähteä`"
+                                        :aria-pressed="selfrating === rating"
+                                        @click="selfrating = rating"
+                                        class="h-full flex-1 cursor-pointer rounded-sm bg-transparent focus-visible:outline-2 focus-visible:outline-blue-600"
+                                    ></button>
+                                </div>
                             </div>
-                            <div class="flex justify-between text-xs text-slate-400" aria-hidden="true">
-                                <span>1</span>
+                            <input type="hidden" name="arvio" :value="selfrating">
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <button
+                                    type="button"
+                                    :aria-pressed="selfrating === 0"
+                                    @click="selfrating = 0"
+                                    class="cursor-pointer hover:text-slate-700"
+                                >
+                                    Ei arviota (0)
+                                </button>
                                 <span>5</span>
                             </div>
                         </div>
@@ -265,7 +297,7 @@ onMounted(() => {
                         <button type="button" @click="poistakommenntiTeksti" class="ml-auto shadow-sm/10 hover:bg-red-300 rounded-full mt-2 text-xl p-1 px-5 transition-color duration-400">Peru</button>
                         <input type="submit" :disabled="!kommenttiTeksti.trim()" class="rounded-full mt-2 text-xl p-1 px-5 text-white transition-colors duration-300 bg-blue-600 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed" value="Lähetä" id="KommenttiSub">
                     </div>
-                    
+                    </form>
                 </div>
                 <div class="bg-gray-200 rounded-xl shadow-xl h-20 mt-5" id="kommenttiKohta">
 
@@ -408,12 +440,12 @@ onMounted(() => {
                 <br>
                 <form @submit.prevent="naytaAutot($event)" class="sticky top-10 z-20 bg-white rounded-xl">
                 <input type="hidden" name="haku" value="kayttajanAutot">
-                <div class="w-full h-16 bg-white-200 border-8 border-gray-200 rounded-xl flex gap-4">
+                <div class="w-full p-2 bg-white-200 border-8 border-gray-200 rounded-xl flex flex-wrap gap-4">
                     
                     
                     <div class="my-auto ml-3">
-                        <label for="jarjestys">Järjestä: </label>
-                        <select name="orderby" class="border p-2 rounded-lg">
+                        <label for="jarjestys" class="max-md:text-sm">Järjestä: </label>
+                        <select name="orderby" class="border p-2 rounded-lg max-md:text-sm">
                             <option value="JulkDesc">Uusimmat ensin</option>
                             <option value="JulkAsc">Vanhimmat ensin</option>
                             <option value="HintaAsc">Edullisimmat ensin</option>
@@ -422,8 +454,8 @@ onMounted(() => {
                     </div>
 
                     <div class="my-auto">
-                        <label for="tila">Auton tila: </label>
-                        <select name="tila" class="border p-2 rounded-lg">
+                        <label for="tila" class="max-md:text-sm">Auton tila: </label>
+                        <select name="tila" class="border p-2 rounded-lg max-md:text-sm">
                             <option value="Myynnissä">Myynissä</option>
                             <option value="Kaikki">Kaikki</option>
                             <option value="Myyty">Myyty</option>
@@ -432,7 +464,7 @@ onMounted(() => {
                         </select>
                     </div>
 
-                    <input type="submit" value="Hae" class="bg-blue-500 rounded-lg px-9 h-[80%] my-auto ml-auto mr-2 text-white hover:bg-blue-600 transition-color duration-200 hover:ring-2 hover:ring-black">
+                    <input type="submit" value="Hae" class="bg-blue-500 text-lg rounded-lg px-9 h-[100%] my-auto ml-auto mr-2 text-white hover:bg-blue-600 transition-color duration-200 hover:ring-2 hover:ring-black">
                     
 
                 </div>
