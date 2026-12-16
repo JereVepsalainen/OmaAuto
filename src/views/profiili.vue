@@ -390,7 +390,7 @@ onMounted(() => {
                     <br>
 
                     
-                    <button type="button" @click="KayttajanPoisto" class="text-red-600 font-semibold ">
+                    <button type="button" @click="KayttajanPoisto" class="text-red-600 font-semibold hover:bg-red-100 transition-color duration-200 p-2 px-5 rounded-full">
                         Deaktivoi käyttäjä
                     </button>
                 </div>

@@ -3,6 +3,15 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 const emit = defineEmits(['etusivu'])
 import { faCircleDown } from '@fortawesome/free-solid-svg-icons'
 import { initAutohaku } from '../Javascript/autot.js'
+import { AutonMuokkausTiedot } from '../Javascript/autot.js'
+import { muokkaus } from '../Javascript/autot.js';
+
+const props = defineProps({
+    autoId: {
+        type: String,
+        default: '',
+    },
+})
 
 const latausViesti = ref('')
 
@@ -10,65 +19,137 @@ async function nappi(event) {
     latausViesti.value = 'Lisätään autoa...'
     const formData = new FormData(event.currentTarget)
 
-    try {
-        const uploadResponse = await fetch('/upload', {
-            method: 'POST',
-            body: formData,
-        })
+    if (muokkaus === true) {
+        alert("hei")
+        try {
+            let kuvaLink = formData.get("NakmatonKuvaUrl")
+            const params = new URLSearchParams(window.location.search);
+            const autoID = params.get("muokkaa")
 
-        const uploadData = await uploadResponse.json()
+            if (formData.get("autokuva") == "") {
+                const uploadResponse = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData,
+                })
 
-        if (!uploadResponse.ok) {
-            throw new Error(uploadData.error || 'Kuvan lataus epäonnistui')
+                const uploadData = await uploadResponse.json()
+
+                if (!uploadResponse.ok) {
+                    throw new Error(uploadData.error || 'Kuvan lataus epäonnistui')
+                }
+                kuvaLink = uploadData.imageUrl
+            }
+
+            const UpdateAuto = await fetch("/Api/api.php", {
+                method: "PUT",
+                credentials: 'include',
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    autoid: autoID,
+                    muokkaus: "automuokkaus",
+                    tyyppi: formData.get('tyyppi'),
+                    merkki: formData.get('merkki'),
+                    malli: formData.get('malli'),
+                    vuosimalli: formData.get('vuosimalli'),
+                    hinta: formData.get('hinta'),
+                    osoite: formData.get('osoite'),
+                    kunto: formData.get('kunto'),
+                    vimhuolto: formData.get('vimhuolto'),
+                    moottoritilavuus: formData.get('moottoritilavuus'),
+                    mittarilukema: formData.get('mittarilukema'),
+                    vetotapa: formData.get('vetotapa'),
+                    vari: formData.get('vari'),
+                    lisatieto: formData.get('lisatieto'),
+                    vaihteisto: formData.get('vaihteisto'),
+                    maakunta: formData.get('maakunta'),
+                    kuvanimi: kuvaLink
+                })
+            });
+
+            const data = await UpdateAuto.json();
+
+            //virheen ilmoitus
+            if (!UpdateAuto.ok) {
+                throw new Error(data.message || `API-virhe: ${UpdateAuto.status}`);
+            }
+
+            latausViesti.value = data.message
+            event.currentTarget.reset()
+            kuvakeNakyvissa.value = true
+            merkkimaara.value = 0
+            const kuvapaikka = document.getElementById("kuvaPaikka")
+            if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
+        } catch (error) {
+            console.error("Auton muokkaaminen epäonnistui:", error)
+            latausViesti.value = error instanceof Error
+                ? error.message
+                : "Autoa ei voitu muokata"
         }
-
-        const apivastaus = await fetch("/Api/api.php", {
-            method: "POST",
-            credentials: 'include',
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                posti: "autolisa",
-                tyyppi: formData.get('tyyppi'),
-                merkki: formData.get('merkki'),
-                malli: formData.get('malli'),
-                vuosimalli: formData.get('vuosimalli'),
-                hinta: formData.get('hinta'),
-                osoite: formData.get('osoite'),
-                kunto: formData.get('kunto'),
-                vimhuolto: formData.get('vimhuolto'),
-                moottoritilavuus: formData.get('moottoritilavuus'),
-                mittarilukema: formData.get('mittarilukema'),
-                vetotapa: formData.get('vetotapa'),
-                vari: formData.get('vari'),
-                lisatieto: formData.get('lisatieto'),
-                vaihteisto: formData.get('vaihteisto'),
-                maakunta: formData.get('maakunta'),
-                kuvanimi: uploadData.imageUrl
-            })
-        });
-
-        const data = await apivastaus.json();
-
-        //virheen ilmoitus
-        if (!apivastaus.ok) {
-            throw new Error(data.message || `API-virhe: ${apivastaus.status}`);
-        }
-
-        latausViesti.value = data.message
-        event.currentTarget.reset()
-        kuvakeNakyvissa.value = true
-        merkkimaara.value = 0
-        const kuvapaikka = document.getElementById("kuvaPaikka")
-        if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
-    } catch (error) {
-        console.error("Auton lisääminen epäonnistui:", error)
-        latausViesti.value = error instanceof Error
-            ? error.message
-            : "Autoa ei voitu lisätä"
+        
     }
 
+    else {
+        try {
+            const uploadResponse = await fetch('/upload', {
+                method: 'POST',
+                body: formData,
+            })
+
+            const uploadData = await uploadResponse.json()
+
+            if (!uploadResponse.ok) {
+                throw new Error(uploadData.error || 'Kuvan lataus epäonnistui')
+            }
+
+            const apivastaus = await fetch("/Api/api.php", {
+                method: "POST",
+                credentials: 'include',
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    posti: "autolisa",
+                    tyyppi: formData.get('tyyppi'),
+                    merkki: formData.get('merkki'),
+                    malli: formData.get('malli'),
+                    vuosimalli: formData.get('vuosimalli'),
+                    hinta: formData.get('hinta'),
+                    osoite: formData.get('osoite'),
+                    kunto: formData.get('kunto'),
+                    vimhuolto: formData.get('vimhuolto'),
+                    moottoritilavuus: formData.get('moottoritilavuus'),
+                    mittarilukema: formData.get('mittarilukema'),
+                    vetotapa: formData.get('vetotapa'),
+                    vari: formData.get('vari'),
+                    lisatieto: formData.get('lisatieto'),
+                    vaihteisto: formData.get('vaihteisto'),
+                    maakunta: formData.get('maakunta'),
+                    kuvanimi: uploadData.imageUrl
+                })
+            });
+
+            const data = await apivastaus.json();
+
+            //virheen ilmoitus
+            if (!apivastaus.ok) {
+                throw new Error(data.message || `API-virhe: ${apivastaus.status}`);
+            }
+
+            latausViesti.value = data.message
+            event.currentTarget.reset()
+            kuvakeNakyvissa.value = true
+            merkkimaara.value = 0
+            const kuvapaikka = document.getElementById("kuvaPaikka")
+            if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
+        } catch (error) {
+            console.error("Auton lisääminen epäonnistui:", error)
+            latausViesti.value = error instanceof Error
+                ? error.message
+                : "Autoa ei voitu lisätä"
+        }
+    }
 }
 
 
@@ -82,7 +163,18 @@ const kuvakeNakyvissa = ref(true)
 let siivoaAutohaku = null
 
 onMounted(() => {
-    siivoaAutohaku = initAutohaku()
+    siivoaAutohaku = initAutohaku(async (haeMallit) => {
+        if (!props.autoId) return
+
+        try {
+            await AutonMuokkausTiedot(props.autoId, haeMallit)
+        } catch (error) {
+            console.error("Auton tietojen lataaminen muokkausta varten epäonnistui:", error)
+            latausViesti.value = error instanceof Error
+                ? error.message
+                : "Auton tietojen lataaminen epäonnistui."
+        }
+    })
 })
 
 onBeforeUnmount(() => {
@@ -119,14 +211,19 @@ function merkkiMuutettu(event) {
 
     <div class="tausta bg-gray-100 h-auto lg:w-[60%] m-auto rounded-3xl p-1 border-3 border-gray-300 mt-6 mb-6">
         <h1 class="text-center">Auton lisäys</h1>
-        <p v-if="latausViesti" role="status" class="mx-auto mb-3 w-[95%] rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-center text-slate-800 xl:w-[75%]">
-            {{ latausViesti }}
-        </p>
+        <div class="flex flex-col items-center mb-5">
+            <p v-if="latausViesti" role="status" class=" mb-3 w-[95%] rounded-lg border border-blue-200 bg-blue-500 px-4 py-3 text-center text-slate-800 xl:w-[75%]">
+                {{ latausViesti }} 
+            </p>
+        </div>
         <form action="/upload"
             method="post"
             enctype="multipart/form-data" 
             id="formi" 
+            :data-auto-id="props.autoId || undefined"
             @submit.prevent="nappi">
+
+            <input type="hidden" name="NakmatonKuvaUrl" id="NakmatonKuvaUrl">
             
         <div class="flex w-[95%] flex-wrap m-auto">
         
@@ -250,7 +347,7 @@ function merkkiMuutettu(event) {
 
             <!--Viimeisin huolto-->
             <label for="vimhuolto" class="text-lg p-1">Viimeisin huolto</label>
-            <input type="date" name="vimhuolto" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
+            <input type="date" id="vimhuolto" name="vimhuolto" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
 
             <!--Maakunta-->
             <label for="maakunta" class="text-lg p-1">Maakunta*</label>
@@ -279,9 +376,11 @@ function merkkiMuutettu(event) {
 
             <!--Osoite-->
             <label for="osoite" class="text-lg p-1">Osoite</label>
-            <input type="text" name="osoite" maxlength="100" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
+            <input type="text" id="osoite" name="osoite" maxlength="100" class="h-11 w-full border-gray-300 border-1 bg-sky-50 rounded-xl">
         </div>
-        <input type="submit" value="Lisää auto"  class="bg-white hover:bg-blue-500 hover:text-white border-blue-500 border-5 p-3 xl:w-[75%] max-xl:w-[95%] xl:ml-[12.5%] max-xl:ml-[2.5%] rounded-2xl text-2xl mt-12 hover:scale-102 duration-75 max-xl:bg-blue-500 max-xl:text-white">
+        
+        <button type="submit" id="LahetysNappi" class="bg-white hover:bg-blue-500 hover:text-white border-blue-500 border-5 p-3 xl:w-[75%] max-xl:w-[95%] xl:ml-[12.5%] max-xl:ml-[2.5%] rounded-2xl text-2xl mt-12 hover:scale-102 duration-75 max-xl:bg-blue-500 max-xl:text-white"
+        >Lisää auto</button>
         <br><br>
         
 

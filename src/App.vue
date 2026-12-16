@@ -11,9 +11,15 @@ import Admin from './views/Admin.vue'
 import Viesti from './views/Viesti.vue'
 import Profiili from './views/profiili.vue'
 
+const urlParametrit = new URLSearchParams(window.location.search)
 const nykyinenNakyma = ref(
-  new URLSearchParams(window.location.search).has('auto') ? 'autonakyma' : 'etusivu'
+  urlParametrit.has('auto')
+    ? 'autonakyma'
+    : urlParametrit.has('muokkaa')
+      ? 'myyajoneuvo'
+      : 'etusivu'
 )
+const muokattavaAutoID = urlParametrit.get('muokkaa') || ''
 const kirjautunutSahkoposti = ref('')
 const kayttajanRooli = ref('')
 
@@ -74,6 +80,7 @@ async function kirjauduUlos() {
       />
       <Myyajoneuvo
         v-else-if="nykyinenNakyma === 'myyajoneuvo'"
+        :auto-id="muokattavaAutoID"
         @etusivu="naytaEtusivu"
       />
       <Autonakyma

@@ -697,7 +697,9 @@ if($metodi === "GET"){
             vastaus("Tarkista järjestysvalinta.", 400);
         }
 
-        $query = "SELECT Autot.autoID, Autot.vuosimalli, Autot.hinta, Autot.osoite,
+        $query = "SELECT Autot.autoID, Autot.ajoneuvolaji AS ajoneuvolajiID,
+                         Autot.merkki AS merkkiID, Autot.malli AS malliID,
+                         Autot.vuosimalli, Autot.hinta, Autot.osoite,
                          Autot.kauppatila, Autot.kunto, Autot.vimhuolto,
                          Autot.moottoritilavuus, Autot.mittarilukema, Autot.vetotapa,
                          Autot.vari, Autot.lisatieto, Autot.vaihteisto, Autot.julkpaiva,
@@ -941,51 +943,105 @@ if($metodi === "PUT"){
     $tarkoitus = trim($data["muokkaus"] ?? "");
 
     //Autojen muokkaaminen
-    if($tarkoitus === "automuokkaus"){
-        if(!isset($_SESSION["kayttajaID"])){
-            vastaus("Kirjaudu ensin sisään", 400);
-        }
-        $autoID = trim($data["autoid"] ?? -1);
+    if ($tarkoitus === "automuokkaus") {
+    if (!isset($_SESSION["kayttajaID"])) {
+        vastaus("Kirjaudu ensin sisään", 400);
+    }
 
-        $ajoneuvolaji = trim($data["tyyppi"] ?? "");
-        $merkki = trim($data["merkki"] ?? "");
-        $malli = trim($data["malli"] ?? "");//
-        $vuosimalli = trim($data["vuosimalli"] ?? -1);
-        $hinta = trim($data["hinta"] ?? -1);
-        $osoite = trim($data["osoite"] ?? "");//
-        $kunto = trim($data["kunto"] ?? "");
-        $vimhuolto = trim($data["vimhuolto"] ?? "");//
-        $moottoritilavuus = trim($data["moottoritilavuus"] ?? -1);
-        $mittarilukema = trim($data["mittarilukema"] ?? -1);
-        $vetotapa = trim($data["vetotapa"] ?? "");
-        $vari = trim($data["vari"] ?? "");
-        $lisatieto = trim($data["lisatieto"] ?? "");
-        $vaihteisto = trim($data["vaihteisto"] ?? "");
-        $maakunta = trim($data["maakunta"] ?? "");
-        $kuva = $data["kuvanimi"] ?? "";
+    $autoID = trim((string)($data["autoid"] ?? ""));
+    $ajoneuvolaji = trim((string)($data["tyyppi"] ?? ""));
+    $merkki = trim((string)($data["merkki"] ?? ""));
+    $malli = trim((string)($data["malli"] ?? ""));
+    $vuosimalli = trim((string)($data["vuosimalli"] ?? ""));
+    $hinta = trim((string)($data["hinta"] ?? ""));
+    $osoite = trim((string)($data["osoite"] ?? ""));
+    $kunto = trim((string)($data["kunto"] ?? ""));
+    $vimhuolto = trim((string)($data["vimhuolto"] ?? null));
+    $moottoritilavuus = trim((string)($data["moottoritilavuus"] ?? ""));
+    $mittarilukema = trim((string)($data["mittarilukema"] ?? ""));
+    $vetotapa = trim((string)($data["vetotapa"] ?? ""));
+    $vari = trim((string)($data["vari"] ?? ""));
+    $lisatieto = trim((string)($data["lisatieto"] ?? ""));
+    $vaihteisto = trim((string)($data["vaihteisto"] ?? ""));
+    $maakunta = trim((string)($data["maakunta"] ?? ""));
+    $kuva = trim((string)($data["kuvanimi"] ?? ""));
 
+    $pakolliset = [
+        "tyyppi" => $ajoneuvolaji,
+        "merkki" => $merkki,
+        "vuosimalli" => $vuosimalli,
+        "hinta" => $hinta,
+        "kunto" => $kunto,
+        "moottoritilavuus" => $moottoritilavuus,
+        "mittarilukema" => $mittarilukema,
+        "vetotapa" => $vetotapa,
+        "vari" => $vari,
+        "lisatieto" => $lisatieto,
+        "vaihteisto" => $vaihteisto,
+        "maakunta" => $maakunta,
+    ];
 
-        //===================
-        //Virheen tarkistus 
-        //===================
-        if(!is_int($autoID)){
-            vastaus("Virhe auton IDllä", 400);
+    foreach ($pakolliset as $kentta => $arvo) {
+        if ($arvo === "") {
+            vastaus("Pakollinen kenttä ei ole täytetty: " . $kentta, 400);
         }
-        if(empty($ajoneuvolaji) || empty($merkki) || empty($vuosimalli) || empty($hinta) || empty($kunto) || empty($moottoritilavuus) || empty($mittarilukema) || empty($vetotapa) || empty($vari) || empty($lisatieto) || empty($vaihteisto) || empty($maakunta)){
-            vastaus("Pakollinen kenttä ei ole täytetty", 400);
+    }
+
+    if ($autoID === "" || filter_var($autoID, FILTER_VALIDATE_INT) === false) {
+        vastaus("Virhe auton IDllä", 400);
+    }
+
+    $intKentat = [
+        "tyyppi" => $ajoneuvolaji,
+        "merkki" => $merkki,
+        "vuosimalli" => $vuosimalli,
+        "moottoritilavuus" => $moottoritilavuus,
+        "mittarilukema" => $mittarilukema,
+    ];
+
+    foreach ($intKentat as $kentta => $arvo) {
+        if (filter_var($arvo, FILTER_VALIDATE_INT) === false) {
+            vastaus("Pakollinen kenttä on väärä tyyppi: " . $kentta, 400);
         }
-        if(!is_int($ajoneuvolaji) || !is_int($merkki) || !is_int($vuosimalli) || !is_double($hinta) || !is_string($kunto) || !is_int($moottoritilavuus) || !is_int($mittarilukema) || !is_string($vetotapa) || !is_string($vari) || !is_string($lisatieto) || !is_string($vaihteisto) || !is_string($maakunta) || !is_string($kuva)){
-            vastaus("Väärä tietotyyppi pakollisille kentälle", 400);
-        }
-        if((!empty($malli) && !is_int($malli)) || (!empty($osoite) && !is_string($osoite)) || (!empty($vimhuolto) && datecheck($vimhuolto))){
-            vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle", 400);
-        }
-        if($hinta <= 0 || $hinta >= 9999999999 || (isset($osoite) && strlen($osoite) <= 100) || strlen($kunto) <= 25 || strlen($vetotapa) <= 30 || strlen($vari) <= 30 || strlen($lisatieto) <= 255 || strlen($vaihteisto) <= 25 || strlen($maakunta) <= 50){
-            vastaus("Kentässä on liian iso arvo", 400);
-        }
-        if(!isset($_SESSION["kayttajaID"])){
-            vastaus("Ensin kirjaudu sisään", 400);
-        }
+    }
+
+    if (!is_numeric($hinta)) {
+        vastaus("Väärä tietotyyppi hinta-kentälle", 400);
+    }
+
+    $autoID = (int)$autoID;
+    $ajoneuvolaji = (int)$ajoneuvolaji;
+    $merkki = (int)$merkki;
+    $vuosimalli = (int)$vuosimalli;
+    $moottoritilavuus = (int)$moottoritilavuus;
+    $mittarilukema = (int)$mittarilukema;
+    $hinta = (float)$hinta;
+
+    if ($malli !== "" && filter_var($malli, FILTER_VALIDATE_INT) === false) {
+        vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle: malli", 400);
+    }
+    $malli = ($malli === "") ? null : (int)$malli;
+
+    if ($vimhuolto !== "" && !datecheck($vimhuolto)) {
+        vastaus("Väärä tietotyyppi vaihtoehtoiselle kentälle: vimhuolto", 400);
+    }
+
+    if (
+        $hinta <= 0 || $hinta > 9999999999 ||
+        strlen($osoite) > 100 ||
+        strlen($kunto) > 25 ||
+        strlen($vetotapa) > 30 ||
+        strlen($vari) > 30 ||
+        strlen($lisatieto) > 255 ||
+        strlen($vaihteisto) > 25 ||
+        strlen($maakunta) > 50
+    ) {
+        vastaus("Kentässä on liian pitkä tai virheellinen arvo", 400);
+    }
+
+    if(!isset($_SESSION["kayttajaID"])){
+        vastaus("Kirjaudu sisään");
+    }
         //==================
 
         $sql = $conn->prepare(
@@ -1168,12 +1224,23 @@ if($metodi === "DELETE"){
     //Autojen poisto
     if($tarkoitus === "autonPoisto"){
         $autoID = filter_var($data["autoID"] ?? null, FILTER_VALIDATE_INT);
+        $asia = filter_var($data["poistoa"] ?? null, FILTER_VALIDATE_INT);
         
         if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu sisään ensin", 401);
         }
         if($autoID === false || $autoID < 1){
             vastaus("Virheellinen auto-ID", 400);
+        }
+        if($asia === false || ($asia !== 0 && $asia !== 1)){
+            vastaus("Virheellinen poistotoiminto", 400);
+        }
+
+        if($asia == 0){
+            $autontila = "poistettu";
+        }
+        else{
+            $autontila = "myynnissä";
         }
 
         //Käyttäjän omistaa auton tarkistus
@@ -1190,10 +1257,10 @@ if($metodi === "DELETE"){
 
         try {
             $sql = $conn->prepare(
-                "UPDATE Autot SET kauppatila = 'poistettu' WHERE autoID = ?"
+                "UPDATE Autot SET kauppatila = ? WHERE autoID = ?"
             );
-            $sql->execute([$autoID]);
-            vastaus("Auto poistettu");
+            $sql->execute([$autontila, $autoID]);
+            vastaus($asia === 0 ? "Auto poistettu" : "Auto aktivoitu");
         } catch(PDOException $e) {
             error_log("Auton poistaminen epäonnistui: " . $e->getMessage());
             vastaus("Virhe poistamisessa", 500);

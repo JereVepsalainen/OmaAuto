@@ -186,14 +186,14 @@ export async function autojenNaytto(event) {
     }
 
     for (const auto of autot) {
-        
+
 
         const linkki = document.createElement("a");
         linkki.href = `/?auto=${encodeURIComponent(auto.autoID)}`;
         linkki.classList.add("block", "text-inherit", "no-underline");
 
         const kortti = document.createElement("div");
-        kortti.classList.add("bg-gray-100", "mt-2", "p-2", "rounded-lg", "border-gray-150", "border-1", "kortti-using")
+        kortti.classList.add("bg-gray-100", "mt-4", "p-2", "rounded-lg", "border-gray-150", "border-1", "kortti-using")
         kortti.classList.add("flex", "transition", "duration-300", "ease-in-out", "hover:scale-101", "hover:animate-pulse", "gap-3");
 
         const korttiKuva = document.createElement("img");
@@ -256,64 +256,111 @@ export async function autojenNaytto(event) {
         if (auto.omaAuto && auto.kauppatila !== "myyty") {
 
             const nappiPaikka = document.createElement("div");
-            nappiPaikka.classList.add("flex", "gap-5", "p-3");
+            nappiPaikka.className = ("flex gap-5 p-3 bg-sky-50 border rounded-xl");
 
-            if(auto.kauppatila !== "poistettu"){
-            const poistoNappi = document.createElement("button");
-            const muokkausNappi = document.createElement("button");
+            if (auto.kauppatila !== "poistettu") {
+                const poistoNappi = document.createElement("button");
+                const muokkausNappi = document.createElement("button");
 
-            poistoNappi.textContent = "Poista";
-            muokkausNappi.textContent = "Muokkaa";
+                poistoNappi.textContent = "Poista";
+                muokkausNappi.textContent = "Muokkaa";
 
-            poistoNappi.type = "button";
-            poistoNappi.addEventListener("click", async (event) => {
-                event.preventDefault();
-                event.stopPropagation();
+                poistoNappi.type = "button";
+                muokkausNappi.type = "button";
+                muokkausNappi.addEventListener("click", (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    window.location.href = `/?muokkaa=${encodeURIComponent(auto.autoID)}`;
+                });
+                poistoNappi.addEventListener("click", async (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
 
-                if (!window.confirm("Haluatko poistaa tämän auton?")) {
-                    return;
-                }
-
-                try {
-                    const vastaus = await fetch("/Api/api.php", {
-                        method: "DELETE",
-                        credentials: "include",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            poisto: "autonPoisto",
-                            autoID: auto.autoID
-                        })
-                    });
-                    const tulos = await vastaus.json().catch(() => ({
-                        message: "Auton poistaminen epäonnistui"
-                    }));
-
-                    if (!vastaus.ok) {
-                        alert(tulos.message);
+                    if (!window.confirm("Haluatko poistaa tämän auton?")) {
                         return;
                     }
 
-                    await autojenNaytto();
-                } catch (error) {
-                    alert(error.message);
-                }
-            });
+                    try {
+                        const vastaus = await fetch("/Api/api.php", {
+                            method: "DELETE",
+                            credentials: "include",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                poisto: "autonPoisto",
+                                autoID: auto.autoID,
+                                poistoa: 0
+                            })
+                        });
+                        const tulos = await vastaus.json().catch(() => ({
+                            message: "Auton poistaminen epäonnistui"
+                        }));
 
-            poistoNappi.className = ("p-2 px-5 hover:bg-red-200 shadow-xl transition-color duration-200 rounded-full");
-            muokkausNappi.className = ("ml-auto bg-fuchsia-400 rounded-full p-2 px-5 text-xl text-white hover:scale-105 transition duration-300");
+                        if (!vastaus.ok) {
+                            alert(tulos.message);
+                            return;
+                        }
 
-            nappiPaikka.appendChild(muokkausNappi);
-            nappiPaikka.appendChild(poistoNappi);
-            }else{
+                        await autojenNaytto();
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
+
+                poistoNappi.className = ("p-2 px-5 hover:bg-red-200 shadow-xl transition-color duration-200 rounded-full");
+                muokkausNappi.className = ("ml-auto bg-fuchsia-400 rounded-full p-2 px-5 text-xl text-white hover:scale-105 transition duration-300");
+
+                nappiPaikka.appendChild(muokkausNappi);
+                nappiPaikka.appendChild(poistoNappi);
+            } else {
 
                 const aktivoiNappi = document.createElement("button");
 
-                aktivoiNappi.className = ("p-2 px-5 hover:bg-emerald-400 bg-emerald-100 shadow-xl transition-color duration-200 rounded-full")
+                aktivoiNappi.type = "button";
+                aktivoiNappi.addEventListener("click", async (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (!window.confirm("Haluatko aktivoida tämän auton?")) {
+                        return;
+                    }
+
+                    try {
+                        const vastaus = await fetch("/Api/api.php", {
+                            method: "DELETE",
+                            credentials: "include",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                poisto: "autonPoisto",
+                                autoID: auto.autoID,
+                                poistoa: 1
+                            })
+                        });
+                        const tulos = await vastaus.json().catch(() => ({
+                            message: "Auton aktivointi epäonnistui"
+                        }));
+
+                        if (!vastaus.ok) {
+                            alert(tulos.message);
+                            return;
+                        }
+
+                        await autojenNaytto();
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
+                aktivoiNappi.className = ("p-2 px-5 hover:bg-emerald-500 bg-emerald-200 shadow-xl hover:text-white transition-color duration-200 rounded-full ml-auto")
+                aktivoiNappi.textContent = "Aktivoi"
+
+                nappiPaikka.appendChild(aktivoiNappi);
             }
-            
+
             paikka.appendChild(nappiPaikka);
+
         }
     }
 }
@@ -569,7 +616,7 @@ export async function TietojenMuutto(from) {
 export async function PoistaKayttaja() {
     let nimi = ""
     let kayttajaID = ""
-    try{
+    try {
         const KaytNimiVastaus = await fetch("/Api/api.php?haku=kayttajatieto", {
             credentials: "include"
         })
@@ -582,7 +629,7 @@ export async function PoistaKayttaja() {
 
         nimi = Nimitulos[0].sahkoposti
         kayttajaID = Nimitulos[0].kayttajaID
-    }catch(error) {
+    } catch (error) {
         alert("virhe " + error)
         return false
     }

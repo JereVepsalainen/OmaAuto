@@ -1,3 +1,5 @@
+export let muokkaus
+
 
 import noCarImg from '../assets/noCarImg.png'
 
@@ -196,7 +198,7 @@ export function initAutot() {
 
 }
 
-export function initAutohaku() {
+export function initAutohaku(onValmis) {
     const merkkiSelect = document.getElementById("merkit");
     const malliSelect = document.getElementById("mallit");
     const koriSelect = document.getElementById("korimalli");
@@ -211,8 +213,9 @@ export function initAutohaku() {
     };
     merkkiSelect.addEventListener("change", merkkiMuuttui);
 
-    haeMerkit();
-    haeKorimallit();
+    Promise.all([haeMerkit(), haeKorimallit()])
+        .then(() => onValmis?.(mallihaku))
+        .catch(error => console.error("Ajoneuvovalintojen alustaminen epäonnistui:", error));
 
     return () => {
         merkkiSelect.removeEventListener("change", merkkiMuuttui);
@@ -317,3 +320,98 @@ export function initAutohaku() {
         }
     }
 }
+
+export async function AutonMuokkausTiedot(autoID, haeMallit) {
+    if (!autoID) {
+        throw new Error("Muokattavan auton ID puuttuu.");
+    }
+
+    const params = new URLSearchParams({
+        haku: "autotieto",
+        auto: autoID
+    });
+    const vastaus = await fetch(`/Api/api.php?${params.toString()}`, {
+        credentials: "include"
+    });
+
+    if (!vastaus.ok) {
+        throw new Error(`Auton tietojen haku epäonnistui: ${vastaus.status}`);
+    }
+
+    const myynnissaAutot = await vastaus.json();
+    if (!Array.isArray(myynnissaAutot)) {
+        throw new Error("Auton vastaus ei ollut kelvollinen.");
+    }
+
+    const autotiedot = myynnissaAutot[0];
+    if (!autotiedot) {
+        throw new Error("Autoa ei löytynyt.");
+    }
+
+
+    const lisatieto = document.getElementById("lisatieto");
+    const merkit = document.getElementById("merkit");
+    const mallit = document.getElementById("mallit");
+    const korimalli = document.getElementById("korimalli");
+    const vaihteisto = document.getElementById("vaihteisto");
+    const vetotapa = document.getElementById("veto");
+    const moottoriTila = document.getElementById("moottori-tilavuus");
+    const mittari = document.getElementById("mittari");
+    const hinta = document.getElementById("hinta");
+    const vuosimalli = document.getElementById("vuosimalli");
+    const vari = document.getElementById("vari");
+    const kunto = document.getElementById("kunto");
+    const vimHuolto = document.getElementById("vimhuolto");
+    const maakunta = document.getElementById("maakunta");
+    const osoite = document.getElementById("osoite");
+    const kuva = document.getElementById("kuva");
+    const kuvalinkki = document.getElementById("NakmatonKuvaUrl");
+
+    if (!kuvalinkki || !kuva || !lisatieto || !merkit || !mallit || !korimalli || !vaihteisto || !vetotapa || !moottoriTila
+        || !mittari || !hinta || !vuosimalli || !vari || !kunto || !vimHuolto || !maakunta || !osoite) {
+        throw new Error("Tieto elementtiä ei löytynyt.");
+    }
+
+    kuva.required = false
+
+    const kuvapaikka = document.getElementById("kuvaPaikka")
+    if (!kuvapaikka) return
+
+    kuvapaikka.style.backgroundImage = `url("${autotiedot.kuva}")`
+    kuvapaikka.style.backgroundSize = "cover"
+    kuvapaikka.style.backgroundPosition = "center"
+
+    kuvalinkki.value = autotiedot.kuva
+
+    lisatieto.value = autotiedot.lisatieto
+    merkit.value = String(autotiedot.merkkiID)
+    korimalli.value = String(autotiedot.ajoneuvolajiID)
+    await haeMallit()
+    mallit.value = autotiedot.malliID == null ? "" : String(autotiedot.malliID)
+    vaihteisto.value = autotiedot.vaihteisto
+    vetotapa.value = autotiedot.vetotapa
+    moottoriTila.value = autotiedot.moottoritilavuus
+    mittari.value = autotiedot.mittarilukema
+    hinta.value = autotiedot.hinta
+    vuosimalli.value = autotiedot.vuosimalli
+    vari.value = autotiedot.vari
+    kunto.value = autotiedot.kunto
+    vimHuolto.value = autotiedot.vimhuolto
+    maakunta.value = autotiedot.maakunta
+    osoite.value = autotiedot.osoite
+
+
+    const lahetysNappi = document.getElementById("LahetysNappi")
+
+    if (!lahetysNappi) {
+        return
+    }
+
+    lahetysNappi.textContent = "Muokkaa autosi"
+
+
+    muokkaus = true
+
+}
+
+
