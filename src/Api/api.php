@@ -1002,7 +1002,7 @@ if($metodi === "GET"){
             error_log("Kuvien haku epäonnistui: " . $e->getMessage());
             vastaus("Kuvien haku epäonnistui.", 500);
         }
-
+    }
     elseif($tarkoitus === "viestit"){
         if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu sisään nähdäksesi viestit", 401);
