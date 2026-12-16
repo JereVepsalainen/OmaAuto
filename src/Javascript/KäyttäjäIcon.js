@@ -16,7 +16,7 @@ export async function Kayttajankuvanhaku(targetId = "kayttajaNappi") {
     const nappi = document.getElementById(targetId);
 
     nimet.forEach(nimi => {
-        nimi.textContent += `${tiedot.etunimi ?? ""} ${tiedot.sukunimi ?? ""}`.trim();
+        nimi.textContent = `${tiedot.etunimi ?? ""} ${tiedot.sukunimi ?? ""}`.trim();
     });
 
     if (nappi && tiedot.pfp) {

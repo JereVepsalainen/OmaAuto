@@ -65,7 +65,7 @@ $data = json_decode(file_get_contents("php://input"), true) ?? [];
 //=======================
 
 if($metodi === "POST"){
-    $tarkoitus = trim($data["posti"]);
+    $tarkoitus = trim($data["posti"] ?? "");
 
     //Käyttäjän kirjautuminen
     if($tarkoitus === "kirjaudu"){
@@ -102,7 +102,10 @@ if($metodi === "POST"){
         $_SESSION["rooli"] = $rooli;
 
         session_regenerate_id(true);
-        vastaus("Kirjautuminen onnistui", 200, ["rooli" => $rooli]);
+        vastaus("Kirjautuminen onnistui", 200, [
+            "rooli" => $rooli,
+            "kayttajaID" => (int)$kayttaja["kayttajaID"]
+        ]);
     }
 
     //Käyttäjän uloskirjautuminen
@@ -213,7 +216,10 @@ if($metodi === "POST"){
         $_SESSION["kayttajatunnus"] = $etunimi ." ". $sukunimi;
         $_SESSION["kayttajaID"] = $kayttajaID;
         $_SESSION["rooli"] = "kayttaja";
-        vastaus("Rekisteröityminen onnistui!", 200, ["rooli" => "kayttaja"]);
+        vastaus("Rekisteröityminen onnistui!", 200, [
+            "rooli" => "kayttaja",
+            "kayttajaID" => $kayttajaID
+        ]);
         
     }
 
@@ -664,6 +670,47 @@ if($metodi === "POST"){
         }
     }
 
+    //kommentin lisääminen
+    elseif($tarkoitus === "lahetakommentti"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $kenelle = filter_var($data["kenelle"] ?? null, FILTER_VALIDATE_INT);
+        $kommentti = trim((string)($data["kommentti"] ?? ""));
+        $arvio = filter_var($data["arvio"] ?? null, FILTER_VALIDATE_INT);
+
+        if($kenelle === false || $kenelle < 1){
+            vastaus("Virheellinen kommentin kohde.", 400);
+        }
+        if($kommentti === ""){
+            vastaus("Kommentti ei voi olla tyhjä.", 400);
+        }
+        if($arvio === false || $arvio < 0 || $arvio > 5){
+            vastaus("Arvion pitää olla välillä 0–5.", 400);
+        }
+
+        try{
+            $kommenttilisa = $conn->prepare(
+                "INSERT INTO Kommentit (kuka_id, kenelle_id, kommentti, arvio, aika)
+                VALUES (?, ?, ?, ?, ?)"
+            );
+            $kommenttilisa->execute([
+                (int)$_SESSION["kayttajaID"],
+                $kenelle,
+                $kommentti,
+                $arvio,
+                date('Y-m-d H:i:s')
+            ]);
+
+            vastaus("Kommentti lisätty.", 201, [
+                "kommenttiID" => (int)$conn->lastInsertId()
+            ]);
+        }catch(PDOException $e){
+            error_log("Kommentin tallennus epäonnistui: " . $e->getMessage());
+            vastaus("Kommentin tallennus epäonnistui.", 500);
+        }
+    }
 
     else{
         vastaus("Post tarkoitusta ei löytynyt", 400);
@@ -811,16 +858,16 @@ if($metodi === "GET"){
     //Käyttäjän tiedonhaku
 
     elseif($tarkoitus === "kayttajatieto"){
-        if(isset($_SESSION["sahkoposti"])){
+        if(isset($_SESSION["kayttajaID"])){
             $sql = $conn->prepare(
                 "SELECT kayttajaID, etunimi, sukunimi, sahkoposti, rooli, pfp, teema
                  FROM Kayttaja
-                 WHERE sahkoposti = ?"
+                 WHERE kayttajaID = ?"
             );
-            $sql->execute([$_SESSION["sahkoposti"]]);
+            $sql->execute([$_SESSION["kayttajaID"]]);
 
-            $tiedot = $sql->fetchAll(PDO::FETCH_ASSOC);
-            echo json_encode($tiedot, JSON_UNESCAPED_UNICODE);
+            
+            echo json_encode($tiedot = $sql->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
         }
         else{
             vastaus("Kirjaudu sisään ensin", 401);
@@ -834,7 +881,7 @@ if($metodi === "GET"){
         }
 
         $sql = $conn->prepare(
-            "SELECT etunimi, sukunimi, sahkoposti, rooli
+            "SELECT etunimi, sukunimi, sahkoposti, rooli, pfp, teema
              FROM Kayttaja
              WHERE kayttajaID = ?"
         );
@@ -1089,6 +1136,25 @@ if($metodi === "GET"){
             $kayttajaId,
         ]);
         echo json_encode($keskustelut->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
+    }
+
+    elseif($tarkoitus === "kommenttienHaku"){
+
+        $kayttaja = $_GET["kayttaja"] ?? 0;
+
+        $kommentit = $conn->prepare(
+            "SELECT Kommentit.kommentti_id, Kommentit.kuka_id, Kommentit.kommentti, Kommentit.arvio, Kommentit.aika, Kayttaja.etunimi, Kayttaja.sukunimi, Kayttaja.kayttajaID, Kayttaja.pfp FROM Kommentit 
+            LEFT JOIN Kayttaja ON Kommentit.kuka_id = Kayttaja.kayttajaID
+            WHERE Kommentit.kenelle_id = ?
+            ORDER BY aika"
+        );
+
+        $kommentit->execute([$kayttaja]);
+
+        
+        
+
+        echo json_encode($kommentit->fetchall(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
     }
 
     else{
@@ -1386,6 +1452,46 @@ if ($tarkoitus === "automuokkaus") {
         }
     }
 
+    //kommentin muokkaus
+    elseif ($tarkoitus === "kommenttienmuutto") {
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $kommentti = trim((string)($data["kommentti"] ?? ""));
+        $kommenttiID = filter_var($data["kommenttiID"] ?? null, FILTER_VALIDATE_INT);
+
+        if($kommentti === ""){
+            vastaus("Kommentti ei voi olla tyhjä.", 400);
+        }
+        if($kommenttiID === false || $kommenttiID < 1){
+            vastaus("Virheellinen kommentin ID.", 400);
+        }
+
+        try {
+            $sql = $conn->prepare(
+                "UPDATE Kommentit SET kommentti = ?
+                WHERE kuka_id = ? AND kommentti_id = ?"
+            );
+            $sql->execute([$kommentti, $_SESSION["kayttajaID"], $kommenttiID]);
+
+            if($sql->rowCount() === 0){
+                $tarkistus = $conn->prepare(
+                    "SELECT 1 FROM Kommentit WHERE kuka_id = ? AND kommentti_id = ?"
+                );
+                $tarkistus->execute([$_SESSION["kayttajaID"], $kommenttiID]);
+                if(!$tarkistus->fetchColumn()){
+                    vastaus("Kommenttia ei löytynyt tai sitä ei voi muokata.", 404);
+                }
+            }
+
+            vastaus("Kommentti päivitetty.");
+        } catch (PDOException $e) {
+            error_log("Kommentin muokkaus epäonnistui: " . $e->getMessage());
+            vastaus("Kommentin muokkaus epäonnistui.", 500);
+        }
+    }
+
     else{
         vastaus("Put tarkoitusta ei löytynyt", 400);
     }
@@ -1514,6 +1620,34 @@ if($metodi === "DELETE"){
         }
         else{
             vastaus("Sinun pitää olla sivuston ylläpitäjä", 400);
+        }
+    }
+
+    //kommenttien poisto
+    elseif($tarkoitus === "kommentinpoisto"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $kommenttiID = filter_var($data["kommenttiID"] ?? null, FILTER_VALIDATE_INT);
+        if($kommenttiID === false || $kommenttiID < 1){
+            vastaus("Virheellinen kommentin ID.", 400);
+        }
+
+        try{
+            $sql = $conn->prepare(
+                "DELETE FROM Kommentit WHERE kommentti_id = ? AND kuka_id = ?"
+            );
+            $sql->execute([$kommenttiID, (int)$_SESSION["kayttajaID"]]);
+
+            if($sql->rowCount() !== 1){
+                vastaus("Kommenttia ei löytynyt tai sitä ei voi poistaa.", 404);
+            }
+
+            vastaus("Kommentti poistettu.");
+        }catch(PDOException $e){
+            error_log("Kommentin poistaminen epäonnistui: " . $e->getMessage());
+            vastaus("Kommentin poistaminen epäonnistui.", 500);
         }
     }
 

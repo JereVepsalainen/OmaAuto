@@ -40,6 +40,7 @@ async function rekisteroidy() {
     emit('kirjauduttu', {
       sahkoposti: sahkoposti.value,
       rooli: data.rooli || 'kayttaja',
+      kayttajaID: data.kayttajaID,
     })
     emit('etusivu')
   } catch (error) {

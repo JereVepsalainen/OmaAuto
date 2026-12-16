@@ -135,6 +135,8 @@ export function initTiettyAuto() {
             const sahko = document.getElementById("ala-sahkoposti")
             sahko.textContent = "Sähköposti: " + info.sahkoposti
 
+            const lahettajanRedirect = document.getElementById("KayttajaRed")
+            lahettajanRedirect.dataset.kayttajaId = String(info.omistajaID)
         }
     }
 

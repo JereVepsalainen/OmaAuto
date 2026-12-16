@@ -384,6 +384,7 @@ export async function kuvientallennus(event) {
     const lomake = event.currentTarget;
     const profiiliTiedosto = lomake.elements.profiili?.files[0];
     const taustaTiedosto = lomake.elements.tausta?.files[0];
+    const message = document.getElementById("message");
 
     async function lataaKuva(tiedosto) {
         if (!tiedosto) {
@@ -393,50 +394,63 @@ export async function kuvientallennus(event) {
         const formData = new FormData();
         formData.append("autokuva", tiedosto);
 
-        const vastaus = await fetch("http://localhost:3000/upload", {
+        const vastaus = await fetch("/upload", {
             method: "POST",
             body: formData
         });
 
         if (!vastaus.ok) {
-            throw new Error("Kuvan lataus palvelimelle epäonnistui");
+            const tulos = await vastaus.json().catch(() => ({}));
+            throw new Error(tulos.error || tulos.message || "Kuvan lataus palvelimelle epäonnistui");
         }
 
         const tulos = await vastaus.json();
         return tulos.imageUrl;
     }
 
-    const pfp = await lataaKuva(profiiliTiedosto);
-    const teema = await lataaKuva(taustaTiedosto);
+    try {
+        const pfp = await lataaKuva(profiiliTiedosto);
+        const teema = await lataaKuva(taustaTiedosto);
 
-    const vastaus = await fetch("/Api/api.php", {
-        method: "PUT",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            muokkaus: "kuvanVaihto",
-            pfp,
-            teema
-        })
-    });
+        const vastaus = await fetch("/Api/api.php", {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                muokkaus: "kuvanVaihto",
+                pfp,
+                teema
+            })
+        });
 
-    if (!vastaus.ok) {
-        throw new Error("Kuvien tallennus epäonnistui");
+        const tulos = await vastaus.json().catch(() => ({}));
+        if (!vastaus.ok) {
+            throw new Error(tulos.message || "Kuvien tallennus epäonnistui");
+        }
+
+        if (pfp) {
+            document.getElementById("profiilikuva")?.setAttribute("src", pfp);
+        }
+        if (teema) {
+            const tausta = document.getElementById("profiiliTausta");
+            tausta?.style.setProperty("background-image", `url("${teema}")`);
+        }
+
+        if (message) {
+            message.textContent = "Kuvat tallennettu.";
+            message.classList.remove("hidden");
+        }
+        return tulos;
+    } catch (error) {
+        console.error("Kuvien tallennus epäonnistui:", error);
+        if (message) {
+            message.textContent = `Kuvien tallennus epäonnistui: ${error.message}`;
+            message.classList.remove("hidden");
+        }
+        return false;
     }
-
-    const tulos = await vastaus.json();
-
-    if (pfp) {
-        document.getElementById("profiilikuva")?.setAttribute("src", pfp);
-    }
-    if (teema) {
-        const tausta = document.getElementById("profiiliTausta");
-        tausta?.style.setProperty("background-image", `url("${teema}")`);
-    }
-
-    return tulos;
 }
 
 export async function salasanaVaihto(from) {
@@ -509,8 +523,14 @@ export async function salasanaVaihto(from) {
 }
 
 export async function titteliHaku() {
+    const kayttajaID = new URLSearchParams(window.location.search).get("kayttajaID");
+    if (!kayttajaID) {
+        throw new Error("Profiilin käyttäjä-ID puuttuu osoitteesta.");
+    }
+
     const apiParametrit = new URLSearchParams({
-        haku: "kayttajatieto"
+        haku: "tiettykayttajatieto",
+        kayttajaID
     });
 
     const vastaus = await fetch(`/Api/api.php?${apiParametrit.toString()}`, {

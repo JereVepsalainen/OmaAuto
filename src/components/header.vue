@@ -12,6 +12,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  userId: {
+    type: String,
+    default: '',
+  },
   userRole: {
     type: String,
     default: '',
@@ -42,7 +46,7 @@ function avaaViesti() {
 }
 
 function avaaProfiili() {
-  emit('profiili')
+  emit('profiili', props.userId)
   isOpen.value = false
 }
 
