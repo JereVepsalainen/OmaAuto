@@ -90,7 +90,9 @@ CREATE TABLE `Kayttaja` (
   `sahkoposti` varchar(100) NOT NULL,
   `salasana` varchar(255) NOT NULL,
   `rooli` varchar(20) NOT NULL DEFAULT 'kayttaja',
-  `aktiivinen` tinyint(1) NOT NULL DEFAULT '1'
+  `aktiivinen` tinyint(1) NOT NULL DEFAULT '1',
+  `pfp` varchar(255) NULL,
+  `teema` varchar(255) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
