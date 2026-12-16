@@ -1,97 +1,223 @@
-<script setup>
-import { ref, nextTick } from 'vue'
-import { faMessage } from '@fortawesome/free-solid-svg-icons'
+<script setup lang="js">
+import { onMounted, ref } from 'vue';
+import {faMagnifyingGlass, faPaperPlane} from '@fortawesome/free-solid-svg-icons'
 
-const isOpen = ref(true)
-const draft = ref('')
-const messages = ref([
-  { id: 1, sender: 'bot', text: 'Hi! How can I help?' }
-])
-const listEl = ref(null)
+const emit = defineEmits(['etusivu'])
 
-async function sendMessage() {
-  const text = draft.value.trim()
-  if (!text) return
+const props = defineProps({
+  autoId: {
+    type: String,
+    default: '',
+  },
+})
+const vastaanottajanNimi = ref('')
+const vastaanottajanId = ref(null)
+const vastaanottajanTila = ref('Vastaanottajaa ei valittu')
+const uusiTyyppi = ref('')
+const hakuTyyppi = ref('')
+const viestit = ref([])
+const viestiTila = ref('')
+const keskustelut = ref([])
 
-  messages.value.push({ id: Date.now(), sender: 'user', text })
-  draft.value = ''
-
-  await nextTick()
-  if (listEl.value) {
-    listEl.value.scrollTop = listEl.value.scrollHeight
+async function lataaKeskustelut() {
+  try {
+    const params = new URLSearchParams({
+      haku: 'viestikeskustelut',
+    })
+    const vastaus = await fetch(`/Api/api.php?${params.toString()}`, {
+      credentials: 'include',
+    })
+    if (!vastaus.ok) {
+      throw new Error(`API-virhe: ${vastaus.status}`)
+    }
+    keskustelut.value = await vastaus.json()
+  } catch (error) {
+    console.error('Keskustelujen lataus epäonnistui:', error)
   }
 }
+
+async function valitseKeskustelu(keskustelu) {
+  vastaanottajanId.value = Number(keskustelu.vastaanottajaID)
+  vastaanottajanNimi.value = `${keskustelu.etunimi} ${keskustelu.sukunimi}`
+  vastaanottajanTila.value = ''
+  await lataaViestit()
+}
+
+async function lataaViestit() {
+  if (!vastaanottajanId.value) {
+    return
+  }
+
+  try {
+    const params = new URLSearchParams({
+      haku: 'viestit',
+      vastaanottaja: String(vastaanottajanId.value),
+    })
+    const vastaus = await fetch(`/Api/api.php?${params.toString()}`, {
+      credentials: 'include',
+    })
+    if (!vastaus.ok) {
+      throw new Error(`API-virhe: ${vastaus.status}`)
+    }
+
+    viestit.value = await vastaus.json()
+  } catch (error) {
+    console.error('Viestien lataus epäonnistui:', error)
+    viestiTila.value = 'Viestien lataus epäonnistui.'
+  }
+}
+
+async function lahetaViesti() {
+  const teksti = uusiTyyppi.value.trim()
+  if (!teksti || !vastaanottajanId.value) {
+    viestiTila.value = teksti
+      ? 'Vastaanottajaa ei valittu.'
+      : 'Kirjoita viesti.'
+    return
+  }
+
+  try {
+    viestiTila.value = 'Lähetetään...'
+    const vastaus = await fetch('/Api/api.php', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        posti: 'lahetaviesti',
+        vastaanottajaID: vastaanottajanId.value,
+        viesti: teksti,
+      }),
+    })
+    const data = await vastaus.json()
+    if (!vastaus.ok) {
+      throw new Error(data.message || `API-virhe: ${vastaus.status}`)
+    }
+
+    uusiTyyppi.value = ''
+    viestiTila.value = ''
+    await lataaViestit()
+    await lataaKeskustelut()
+  } catch (error) {
+    viestiTila.value = error.message || 'Viestin lähetys epäonnistui.'
+  }
+}
+
+
+onMounted(async () => {
+  await lataaKeskustelut()
+
+  if (!props.autoId) {
+    if (keskustelut.value.length) {
+      await valitseKeskustelu(keskustelut.value[0])
+    }
+    return
+  }
+
+  vastaanottajanTila.value = 'Ladataan vastaanottajaa...'
+
+  try {
+    const params = new URLSearchParams({
+      haku: 'autotieto',
+      auto: props.autoId,
+    })
+    const vastaus = await fetch(`/Api/api.php?${params.toString()}`, {
+      credentials: 'include',
+    })
+
+    if (!vastaus.ok) {
+      throw new Error(`API-virhe: ${vastaus.status}`)
+    }
+
+    const autot = await vastaus.json()
+    if (
+      !Array.isArray(autot) ||
+      typeof autot[0]?.omistaja !== 'string' ||
+      !Number.isInteger(Number(autot[0]?.omistajaID))
+    ) {
+      throw new Error('Ajoneuvon omistajaa ei löytynyt.')
+    }
+
+    vastaanottajanNimi.value = autot[0].omistaja
+    vastaanottajanId.value = Number(autot[0].omistajaID)
+    await lataaViestit()
+  } catch (error) {
+    console.error('Vastaanottajan nimen haku epäonnistui:', error)
+    vastaanottajanTila.value = 'Vastaanottajan nimen haku epäonnistui.'
+  }
+})
+
+
 </script>
 
 <template>
-  <div class="fixed bottom-5 right-5 z-[1000] font-sans">
-    <Transition
-      enter-active-class="transition duration-150 ease-out"
-      enter-from-class="translate-y-2 opacity-0"
-      enter-to-class="translate-y-0 opacity-100"
-      leave-active-class="transition duration-150 ease-in"
-      leave-from-class="translate-y-0 opacity-100"
-      leave-to-class="translate-y-2 opacity-0"
-    >
-      <section
-        v-if="isOpen"
-        aria-label="Chat window"
-        class="mb-3 flex h-[420px] max-h-[calc(100vh-7rem)] w-80 max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
-      >
-        <header class="flex items-center justify-between border-b border-gray-200 px-3 py-2.5">
-          <span class="font-semibold text-gray-900">Keskustelu</span>
+  <div class="flex items-stretch items-center justify-center py-14">
+    <div class="items-center justify-center w-74 drop-shadow-xl/30 bg-white shadow-xl  border-1 pl-5 ">
+      <p class="text-black text-left pt-3 pl-2"><b>Viestit</b>
+      </p>
+      <input v-model="hakuTyyppi" maxlength="50" placeholder="Etsi..." class="min-w-0 rounded-lg border px-3 py-1" />
+            <button type="submit" class="rounded-lg bg-white-600 px-2 py-2 font-semibold text-gray">
+            <font-awesome-icon :icon="faMagnifyingGlass" aria-hidden="true" />
+          </button>
           <button
+            v-for="keskustelu in keskustelut.filter((item) =>
+              `${item.etunimi} ${item.sukunimi}`.toLowerCase().includes(hakuTyyppi.toLowerCase())
+            )"
+            :key="keskustelu.ryhmaID"
             type="button"
-            @click="isOpen = false"
-            aria-label="Close chat"
-            class="rounded-md px-2 py-1 text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+            class="block w-[calc(100%-1.25rem)] text-left border-b border-slate-200 py-3 pr-2"
+            :class="Number(keskustelu.vastaanottajaID) === vastaanottajanId ? 'bg-slate-100' : ''"
+            @click="valitseKeskustelu(keskustelu)"
           >
-            ×
+            <span class="block font-semibold text-black">
+              {{ keskustelu.etunimi }} {{ keskustelu.sukunimi }}
+            </span>
+            <span class="block truncate text-sm text-slate-500">
+              {{ keskustelu.viimeisinViesti || 'Ei viestejä' }}
+            </span>
           </button>
-        </header>
-
-        <div ref="listEl" class="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-          <div
-            v-for="msg in messages"
-            :key="msg.id"
-            :class="[
-              'max-w-[80%] rounded-[10px] px-3 py-2 text-sm',
-              msg.sender === 'user' ? 'self-end bg-blue-100' : 'bg-gray-100',
-            ]"
-          >
-            {{ msg.text }}
-          </div>
+          <p v-if="!keskustelut.length" class="py-3 text-sm text-slate-500">Ei keskusteluja.</p>
+      </div>
+      <div class="flex flex-col">
+        <div class="flex items-center w-100 drop-shadow-xl/30 bg-white shadow-xl p-4 border-1">
+          <p class="text-black">
+            {{ vastaanottajanNimi || vastaanottajanTila }}
+            <span v-if="vastaanottajanId !== null" class="text-sm text-slate-500">
+              (ID: {{ vastaanottajanId }})
+            </span>
+          </p>
         </div>
-
-        <form
-          class="flex items-center gap-2 border-t border-gray-200 p-3"
-          @submit.prevent="sendMessage"
-        >
-          <input
-            v-model="draft"
-            type="text"
-            placeholder="Type a message..."
-            class="min-w-0 flex-1 rounded-lg border border-gray-300 px-2.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
-          />
-          <button
-            type="submit"
-            class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Lähetä
+        <div class="flex flex-col">
+        <div class="flex flex-col w-100 h-175 drop-shadow-xl/30 bg-white shadow-xl p-4 border-1 overflow-y-auto">
+          <p v-for="viesti in viestit" :key="viesti.viestiID"
+             class="max-w-[80%] rounded-lg px-3 py-2"
+             :class="Number(viesti.lahettajaID) === vastaanottajanId ? 'self-start bg-slate-100' : 'self-end bg-blue-100'">
+            {{ viesti.viesti }} 
+          </p>
+          <p v-for="viesti in viestit" :key="viesti.viestiID"
+             class="max-w-[80%] bg-white px-2 text-xs "
+             :class="Number(viesti.lahettajaID) === vastaanottajanId ? 'self-start bg-slate-100' : 'self-end bg-blue-100'">
+            {{ viesti.aika }} 
+          </p>
+          
+          
+          <p v-if="!viestit.length" class="text-sm text-slate-500">Ei vielä viestejä.</p>
+          <p v-if="viestiTila" class="text-sm text-slate-500">{{ viestiTila }}</p>
+        </div>
+        <div class="flex items-center justify-center drop-shadow-xl/30 bg-white shadow-xl p-4 border-1 gap-2">
+          <input v-model="uusiTyyppi" maxlength="300" placeholder="Kirjoita viesti..." class="min-w-0 rounded-lg border px-3 py-1" />
+            <button type="button" @click="lahetaViesti" class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-2 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition duration-200 hover:-translate-y-0.5 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:translate-y-0">
+            <font-awesome-icon :icon="faPaperPlane" aria-hidden="true" />
           </button>
-        </form>
-      </section>
-    </Transition>
-
-    <button
-      type="button"
-      class="rounded-full bg-blue-600 px-5 py-3 font-semibold text-white shadow-lg hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-      @click="isOpen = !isOpen"
-      :aria-expanded="isOpen"
+        </div>
+      </div>
+        </div>
+      </div>
       
-   
-    >
-      {{ isOpen ? 'Piilota' : 'Chat' }}
-    </button>
-  </div>
+            
+    
+    
+
+      
 </template>

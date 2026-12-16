@@ -136,9 +136,9 @@ onMounted(lataaTiedot)
 
       <div v-if="aktiivinenValilehti === 'luokat'" class="grid gap-6 lg:grid-cols-2">
         <article class="rounded-xl border bg-white p-5 shadow-sm">
-          <h2 class="mb-4 text-xl font-bold text-slate-900">Ajoneuvolajit</h2>
+          <h2 class="mb-4 text-xl font-bold text-slate-900">Korimalli</h2>
           <form class="mb-4 flex gap-2" @submit.prevent="lisaaTyyppi">
-            <input v-model="uusiTyyppi" required maxlength="80" placeholder="Uusi ajoneuvolaji" class="min-w-0 flex-1 rounded-lg border px-3 py-2" />
+            <input v-model="uusiTyyppi" required maxlength="80" placeholder="Uusi korimalli" class="min-w-0 flex-1 rounded-lg border px-3 py-2" />
             <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Lisää</button>
           </form>
           <ul class="divide-y">

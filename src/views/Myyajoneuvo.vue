@@ -17,7 +17,12 @@ const latausViesti = ref('')
 
 async function nappi(event) {
     latausViesti.value = 'Lisätään autoa...'
-    const formData = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    if (!(form instanceof HTMLFormElement)) {
+        latausViesti.value = 'Lomaketta ei löytynyt.'
+        return
+    }
+    const formData = new FormData(form)
 
     if (muokkaus === true) {
         alert("hei")
@@ -149,6 +154,18 @@ async function nappi(event) {
                 ? error.message
                 : "Autoa ei voitu lisätä"
         }
+
+        latausViesti.value = data.message
+        form.reset()
+        kuvakeNakyvissa.value = true
+        merkkimaara.value = 0
+        const kuvapaikka = document.getElementById("kuvaPaikka")
+        if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
+    } catch (error) {
+        console.error("Auton lisääminen epäonnistui:", error)
+        latausViesti.value = error instanceof Error
+            ? error.message
+            : "Autoa ei voitu lisätä"
     }
 }
 

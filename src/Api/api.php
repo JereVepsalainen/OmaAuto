@@ -498,7 +498,7 @@ if($metodi === "POST"){
         }
     }
 
-    //malli lisääminen
+    //mallin lisääminen
     elseif($tarkoitus === "mallinlisays"){
         $malli = trim($data["malli"] ?? "");
         $merkki = trim($data["merkki"] ?? "");
@@ -585,6 +585,82 @@ if($metodi === "POST"){
 
         } catch(PDOException $e) {
         vastaus("Virhe näyttämisessä: ". $e->getMessage(), 400);
+        }
+    }
+
+    //Käyttäjien välisen keskustelun viestin tallennus
+    elseif($tarkoitus === "lahetaviesti"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään lähettääksesi viesti", 401);
+        }
+
+        $lahettajaId = (int)$_SESSION["kayttajaID"];
+        $vastaanottajaId = filter_var($data["vastaanottajaID"] ?? null, FILTER_VALIDATE_INT);
+        $teksti = trim($data["viesti"] ?? "");
+
+        if($vastaanottajaId === false || $vastaanottajaId < 1){
+            vastaus("Virheellinen vastaanottajan tunniste", 400);
+        }
+        if($vastaanottajaId === $lahettajaId){
+            vastaus("Et voi lähettää viestiä itsellesi", 400);
+        }
+        if(!is_string($teksti) || $teksti === "" || strlen($teksti) > 300){
+            vastaus("Viestin pituus on 1-300 merkkiä", 400);
+        }
+
+        $kayttajaHaku = $conn->prepare(
+            "SELECT kayttajaID FROM Kayttaja WHERE kayttajaID = ?"
+        );
+        $kayttajaHaku->execute([$vastaanottajaId]);
+        if(!$kayttajaHaku->fetch()){
+            vastaus("Vastaanottajaa ei löytynyt", 404);
+        }
+
+        try{
+            $conn->beginTransaction();
+
+            $ryhmaHaku = $conn->prepare(
+                "SELECT viestiID FROM Viestiryhma
+                 WHERE (kayttaja1ID = ? AND kayttaja2ID = ?)
+                    OR (kayttaja1ID = ? AND kayttaja2ID = ?)
+                 LIMIT 1"
+            );
+            $ryhmaHaku->execute([
+                $lahettajaId,
+                $vastaanottajaId,
+                $vastaanottajaId,
+                $lahettajaId,
+            ]);
+            $ryhma = $ryhmaHaku->fetch(PDO::FETCH_ASSOC);
+
+            if($ryhma){
+                $ryhmaId = (int)$ryhma["viestiID"];
+            } else {
+                $ensimmainenId = min($lahettajaId, $vastaanottajaId);
+                $toinenId = max($lahettajaId, $vastaanottajaId);
+                $ryhmaLisa = $conn->prepare(
+                    "INSERT INTO Viestiryhma (kayttaja1ID, kayttaja2ID)
+                     VALUES (?, ?)"
+                );
+                $ryhmaLisa->execute([$ensimmainenId, $toinenId]);
+                $ryhmaId = (int)$conn->lastInsertId();
+            }
+
+            $viestiLisa = $conn->prepare(
+                "INSERT INTO Viestit (ryhmaID, viesti, lahettajaID, tila, aika)
+                 VALUES (?, ?, ?, 'lähetetty', NOW())"
+            );
+            $viestiLisa->execute([$ryhmaId, $teksti, $lahettajaId]);
+            $viestiId = (int)$conn->lastInsertId();
+
+            $conn->commit();
+            vastaus("Viesti lähetetty", 200, ["viestiID" => $viestiId]);
+        } catch(PDOException $e){
+            if($conn->inTransaction()){
+                $conn->rollBack();
+            }
+            error_log("Viestin tallennus epäonnistui: " . $e->getMessage());
+            vastaus("Viestin tallennus epäonnistui.", 500);
         }
     }
 
@@ -706,6 +782,7 @@ if($metodi === "GET"){
                          Autot.maakunta, Ajoneuvolajit.laji, Merkki.merkki AS merkki,
                          Malli.malli AS malli,
                          CONCAT(Kayttaja.etunimi, ' ', Kayttaja.sukunimi) AS omistaja,
+                         Kayttaja.kayttajaID AS omistajaID,
                          Kayttaja.sahkoposti AS sahkoposti,
                          Autot.kuva
                   FROM Autot
@@ -926,6 +1003,92 @@ if($metodi === "GET"){
             vastaus("Kuvien haku epäonnistui.", 500);
         }
 
+    elseif($tarkoitus === "viestit"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään nähdäksesi viestit", 401);
+        }
+
+        $kayttajaId = (int)$_SESSION["kayttajaID"];
+        $vastaanottajaId = filter_var($_GET["vastaanottaja"] ?? null, FILTER_VALIDATE_INT);
+        if($vastaanottajaId === false || $vastaanottajaId < 1){
+            vastaus("Virheellinen vastaanottajan tunniste", 400);
+        }
+
+        $ryhmaHaku = $conn->prepare(
+            "SELECT viestiID FROM Viestiryhma
+             WHERE (kayttaja1ID = ? AND kayttaja2ID = ?)
+                OR (kayttaja1ID = ? AND kayttaja2ID = ?)
+             LIMIT 1"
+        );
+        $ryhmaHaku->execute([
+            $kayttajaId,
+            $vastaanottajaId,
+            $vastaanottajaId,
+            $kayttajaId,
+        ]);
+        $ryhma = $ryhmaHaku->fetch(PDO::FETCH_ASSOC);
+
+        if(!$ryhma){
+            echo json_encode([], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $viestitHaku = $conn->prepare(
+            "SELECT Viestit.viestiID, Viestit.viesti, Viestit.lahettajaID,
+                    Viestit.tila, Viestit.aika
+             FROM Viestit
+             WHERE Viestit.ryhmaID = ?
+             ORDER BY Viestit.aika ASC, Viestit.viestiID ASC"
+        );
+        $viestitHaku->execute([(int)$ryhma["viestiID"]]);
+        echo json_encode($viestitHaku->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
+    }
+
+    elseif($tarkoitus === "viestikeskustelut"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään nähdäksesi keskustelut", 401);
+        }
+
+        $kayttajaId = (int)$_SESSION["kayttajaID"];
+        $keskustelut = $conn->prepare(
+            "SELECT
+                Viestiryhma.viestiID AS ryhmaID,
+                CASE
+                    WHEN Viestiryhma.kayttaja1ID = ? THEN Viestiryhma.kayttaja2ID
+                    ELSE Viestiryhma.kayttaja1ID
+                END AS vastaanottajaID,
+                Kayttaja.etunimi,
+                Kayttaja.sukunimi,
+                (
+                    SELECT Viestit.viesti
+                    FROM Viestit
+                    WHERE Viestit.ryhmaID = Viestiryhma.viestiID
+                    ORDER BY Viestit.aika DESC, Viestit.viestiID DESC
+                    LIMIT 1
+                ) AS viimeisinViesti,
+                (
+                    SELECT Viestit.aika
+                    FROM Viestit
+                    WHERE Viestit.ryhmaID = Viestiryhma.viestiID
+                    ORDER BY Viestit.aika DESC, Viestit.viestiID DESC
+                    LIMIT 1
+                ) AS viimeisinAika
+             FROM Viestiryhma
+             JOIN Kayttaja ON Kayttaja.kayttajaID =
+                CASE
+                    WHEN Viestiryhma.kayttaja1ID = ? THEN Viestiryhma.kayttaja2ID
+                    ELSE Viestiryhma.kayttaja1ID
+                END
+             WHERE Viestiryhma.kayttaja1ID = ? OR Viestiryhma.kayttaja2ID = ?
+             ORDER BY viimeisinAika DESC, Viestiryhma.viestiID DESC"
+        );
+        $keskustelut->execute([
+            $kayttajaId,
+            $kayttajaId,
+            $kayttajaId,
+            $kayttajaId,
+        ]);
+        echo json_encode($keskustelut->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
     }
 
     else{
@@ -1343,11 +1506,6 @@ if($metodi === "DELETE"){
         vastaus("Delete tarkoitusta ei löytynyt", 400);
     }
 }
-
-
-
-
-
 
 
 
