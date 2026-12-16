@@ -128,7 +128,8 @@ async function kirjauduUlos() {
         v-else-if="nykyinenNakyma === 'admin'"
         @etusivu="nykyinenNakyma = 'etusivu'"
       />
-      <Viesti v-else-if="nykyinenNakyma === 'viesti'" />
+      <Viesti v-else-if="nykyinenNakyma === 'viesti'" 
+      :auto-id="viestinAutoId"/>
       <Profiili v-else-if="nykyinenNakyma === 'profiili'" @logout="kirjauduUlos" />
       <Rekisteroityminen
         v-else
