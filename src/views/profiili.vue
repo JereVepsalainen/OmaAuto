@@ -14,7 +14,8 @@ import { kuvaNaytto } from '../Javascript/profiilikuva.js'
 import { titteliHaku } from '../Javascript/profiili.js'
 import { PoistaKayttaja } from '../Javascript/profiili.js'
 import ratingStarsUrl from '../assets/rating-stars-row.png'
-import {Kayttajankuvanhaku} from '../Javascript/KäyttäjäIcon.js'
+import { Kayttajankuvanhaku } from '../Javascript/KäyttäjäIcon.js'
+import { NaytaKommentti } from '../Javascript/kommentit.js'
 
 const emit = defineEmits(['logout'])
 
@@ -125,6 +126,7 @@ onMounted(() => {
     profiiliYla()
     titteliHakua()
     omaKPfp()
+    NaytaKommentti()
 })
 
 </script>
@@ -264,6 +266,9 @@ onMounted(() => {
                         <input type="submit" :disabled="!kommenttiTeksti.trim()" class="rounded-full mt-2 text-xl p-1 px-5 text-white transition-colors duration-300 bg-blue-600 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed" value="Lähetä" id="KommenttiSub">
                     </div>
                     
+                </div>
+                <div class="bg-gray-200 rounded-xl shadow-xl h-20 mt-5" id="kommenttiKohta">
+
                 </div>
                 <br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br><br>
 

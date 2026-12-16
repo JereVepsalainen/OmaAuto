@@ -1091,6 +1091,22 @@ if($metodi === "GET"){
         echo json_encode($keskustelut->fetchAll(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
     }
 
+    elseif($tarkoitus === "kommenttienHaku"){
+
+        $kayttaja = $_GET["kayttaja"] ?? 0;
+
+        $kommentit = $conn->prepare(
+            "SELECT Kommentit.kommentti, Kommentit.arvio, Kommentit.aika, Kayttaja.etunimi, Kayttaja.sukunimi, Kayttaja.kayttajaID, Kayttaja.pfp FROM Kommentit 
+            LEFT JOIN Kayttajat ON Kommentit.kuka_id = Kayttajat.kayttajaID
+            WHERE Kommentit.kenelle_id = ?
+            ORDER BY aika"
+        );
+
+        $kommentit->execute([]);
+
+        echo json_encode($kommentit->fetchall(PDO::FETCH_ASSOC), JSON_UNESCAPED_UNICODE);
+    }
+
     else{
         vastaus("Get tarkoitusta ei löytynyt", 400);
     }
