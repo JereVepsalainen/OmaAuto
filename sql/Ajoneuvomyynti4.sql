@@ -309,3 +309,53 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+CREATE TABLE `Kommentit` (
+  `kommentti_id` int NOT NULL,
+  `kuka_id` int NOT NULL,
+  `kenelle_id` int NOT NULL,
+  `kommentti` text NOT NULL,
+  `arvio` int NOT NULL,
+  `aika` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Vedos taulusta `Kommentit`
+--
+
+INSERT INTO `Kommentit` (`kommentti_id`, `kuka_id`, `kenelle_id`, `kommentti`, `arvio`, `aika`) VALUES
+(1, 2, 1, 'Nopeat vastaukset ja selkeät tiedot autosta, kaupa...', 5, '2026-12-10 14:22:00'),
+(2, 1, 2, 'Asiallinen ostaja ja sovitut ajat pitivät täysin p...', 5, '2026-12-16 09:45:00');
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indeksit taulukolle `Kommentit`
+--
+ALTER TABLE `Kommentit`
+  ADD PRIMARY KEY (`kommentti_id`),
+  ADD KEY `kenelle_id` (`kenelle_id`),
+  ADD KEY `kuka_id` (`kuka_id`);
+
+--
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `Kommentit`
+--
+ALTER TABLE `Kommentit`
+  MODIFY `kommentti_id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- Rajoitteet vedostauluille
+--
+
+--
+-- Rajoitteet taululle `Kommentit`
+--
+ALTER TABLE `Kommentit`
+  ADD CONSTRAINT `Kommentit_ibfk_1` FOREIGN KEY (`kenelle_id`) REFERENCES `Kayttaja` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  ADD CONSTRAINT `Kommentit_ibfk_2` FOREIGN KEY (`kuka_id`) REFERENCES `Kayttaja` (`kayttajaID`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+COMMIT;
