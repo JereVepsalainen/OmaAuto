@@ -1492,6 +1492,42 @@ if ($tarkoitus === "automuokkaus") {
         }
     }
 
+    elseif ($tarkoitus === "autonMyynti"){
+        if(!isset($_SESSION["kayttajaID"])){
+            vastaus("Kirjaudu sisään ensin", 401);
+        }
+
+        $auto = filter_var($data["autoID"] ?? null, FILTER_VALIDATE_INT);
+
+        if($auto === false || $auto < 1){
+            vastaus("Virheellinen auto ID.", 400);
+        }
+
+        try {
+            $sql = $conn->prepare(
+                "UPDATE Autot SET kauppatila = ?
+                WHERE omistaja = ? AND autoID = ?"
+            );
+            $sql->execute(["myyty", $_SESSION["kayttajaID"], $auto]);
+
+            if($sql->rowCount() === 0){
+                $tarkistus = $conn->prepare(
+                    "SELECT 1 FROM Autot WHERE omistaja = ? AND autoID = ?"
+                );
+                $tarkistus->execute([$_SESSION["kayttajaID"], $auto]);
+                if(!$tarkistus->fetchColumn()){
+                    vastaus("Autoa ei löytynyt tai sitä ei voi muokata.", 404);
+                }
+            }
+
+            vastaus("Auto päivitetty.");
+        } catch (PDOException $e) {
+            error_log("Auto kauppatilan muokkaus epäonnistui: " . $e->getMessage());
+            vastaus("Auto kauppatilan muokkaus epäonnistui.", 500);
+        }
+
+    }
+
     else{
         vastaus("Put tarkoitusta ei löytynyt", 400);
     }
