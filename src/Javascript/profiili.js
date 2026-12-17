@@ -261,12 +261,52 @@ export async function autojenNaytto(event) {
             if (auto.kauppatila !== "poistettu") {
                 const poistoNappi = document.createElement("button");
                 const muokkausNappi = document.createElement("button");
+                const myyntinappi = document.createElement("button")
 
                 poistoNappi.textContent = "Poista";
                 muokkausNappi.textContent = "Muokkaa";
+                myyntinappi.textContent = "Merkitse myydyksi";
 
                 poistoNappi.type = "button";
                 muokkausNappi.type = "button";
+                myyntinappi.type = "button";
+
+                myyntinappi.addEventListener("click", async (event) => {
+
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (!window.confirm("Haluatko merkitä auton myydyksi?")) {
+                        return;
+                    }
+
+                    try {
+                        const vastaus = await fetch("/Api/api.php", {
+                            method: "PUT",
+                            credentials: "include",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                muokkaus: "autonMyynti",
+                                autoID: auto.autoID,
+
+                            })
+                        });
+                        const tulos = await vastaus.json().catch(() => ({
+                            message: "Auton muokkaus epäonnistui"
+                        }));
+
+                        if (!vastaus.ok) {
+                            alert(tulos.message);
+                            return;
+                        }
+
+                        await autojenNaytto();
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                });
                 muokkausNappi.addEventListener("click", (event) => {
                     event.preventDefault();
                     event.stopPropagation();
@@ -308,9 +348,11 @@ export async function autojenNaytto(event) {
                     }
                 });
 
+                myyntinappi.className = ("bg-emerald-300 rounded-full p-1 px-3 hover:bg-emerald-500 transition-color duration-300")
                 poistoNappi.className = ("p-2 px-5 hover:bg-red-200 shadow-xl transition-color duration-200 rounded-full");
                 muokkausNappi.className = ("ml-auto bg-fuchsia-400 rounded-full p-2 px-5 text-xl text-white hover:scale-105 transition duration-300");
 
+                nappiPaikka.appendChild(myyntinappi);
                 nappiPaikka.appendChild(muokkausNappi);
                 nappiPaikka.appendChild(poistoNappi);
             } else {
