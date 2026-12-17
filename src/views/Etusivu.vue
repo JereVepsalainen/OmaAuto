@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
     :style="{ backgroundImage: 'linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)), url(' + imgsrc + ')' }"
     class="mx-auto max-w-6xl min-h-66 px-6 py-16 rounded-xl bg-cover bg-center"
   >
-    <h1 class="text-4xl font-bold bg-white rounded-xl w-fit p-3 justify-self-center">Tervetuloa Automyyntiin</h1>
+    <h1 class="text-4xl font-bold bg-white rounded-xl w-fit p-3 justify-self-center">Tervetuloa OmaAutoon</h1>
   </section>
   <!--form and car view-->
   <section class="grid grid-cols-1 lg:grid-cols-3 gap-4 max-w-6xl mx-auto mt-4">

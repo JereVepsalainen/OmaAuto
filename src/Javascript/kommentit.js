@@ -16,19 +16,19 @@ export async function NaytaKommentti() {
     const urlParametrit = new URLSearchParams(window.location.search);
     const kayttajaID = urlParametrit.get("kayttajaID")
 
-    
-        const OmistajuusTarkistus = await fetch(`/Api/api.php?haku=kayttajatieto`)
 
-        if (!OmistajuusTarkistus.ok) {
-            throw new Error(`Oman käyttäjän haussa on virhe: ${OmistajuusTarkistus.status}`);
-        }
+    const OmistajuusTarkistus = await fetch(`/Api/api.php?haku=kayttajatieto`)
 
-        const kayttajat = await OmistajuusTarkistus.json()
-        const kayttaja = Array.isArray(kayttajat) ? kayttajat[0] : null
+    if (!OmistajuusTarkistus.ok) {
+        throw new Error(`Oman käyttäjän haussa on virhe: ${OmistajuusTarkistus.status}`);
+    }
 
-        const kayttajaid = kayttaja?.kayttajaID
+    const kayttajat = await OmistajuusTarkistus.json()
+    const kayttaja = Array.isArray(kayttajat) ? kayttajat[0] : null
 
-    
+    const kayttajaid = kayttaja?.kayttajaID
+
+
 
     try {
         const vastaus = await fetch(`/Api/api.php?haku=kommenttienHaku&kayttaja=${kayttajaID}`)
@@ -50,10 +50,10 @@ export async function NaytaKommentti() {
             const kommenttipaikka = document.createElement("div")
             const kommentti = document.createElement("textarea")
             const muokkausKortti = document.createElement("div")
-            
+
 
             //Kommenttien muokkaus osio
-            if(kayttajaid == element.kuka_id){
+            if (kayttajaid == element.kuka_id) {
                 const muokkausnappi = document.createElement("button")
                 const poistonappi = document.createElement("button")
                 const muokkausHyv = document.createElement("button")
@@ -72,7 +72,7 @@ export async function NaytaKommentti() {
                         return;
                     }
 
-                    try{
+                    try {
                         const poisto = await fetch("/Api/api.php", {
                             method: "DELETE",
                             credentials: "include",
@@ -82,7 +82,7 @@ export async function NaytaKommentti() {
                             body: JSON.stringify({
                                 poisto: "kommentinpoisto",
                                 kommenttiID: element.kommentti_id
-                                
+
                             })
                         });
                         const tulos = await poisto.json().catch(() => ({
@@ -94,9 +94,9 @@ export async function NaytaKommentti() {
                         }
 
                         kortti.remove()
-                    
+
                     } catch (error) {
-                        alert(error.message || "Kommentin poistaminen epäonnistui");
+
                     }
                 })
 
@@ -181,8 +181,8 @@ export async function NaytaKommentti() {
                 kommenttipaikka.appendChild(muokkausHyv)
             }
             //Elementtien luonti
-            
-            
+
+
 
             const lahettajanRedirect = document.createElement("button")
             lahettajanRedirect.type = "button"
@@ -203,7 +203,7 @@ export async function NaytaKommentti() {
             const arvio = document.createElement("p")
 
             const vimMuokkaus = document.createElement("p")
-            
+
             kommentti.readOnly = true
 
 
@@ -244,10 +244,10 @@ export async function NaytaKommentti() {
 
             const formattedDate = new Date().toLocaleDateString('sv-SE');
             const [date, time] = element.aika.split(' ');
-            if(formattedDate == date){
+            if (formattedDate == date) {
                 vimMuokkaus.textContent = "muokattu " + time
-            }else{
-            vimMuokkaus.textContent = "muokattu " + element.aika
+            } else {
+                vimMuokkaus.textContent = "muokattu " + element.aika
             }
 
             //Elementtien yhdistäminen
@@ -270,7 +270,7 @@ export async function NaytaKommentti() {
             paikka.appendChild(kortti)
         });
     } catch (error) {
-        alert("virhe kommenttien haussa " + error)
+
         console.log("virhe kommenttien haussa " + error)
     }
 }
