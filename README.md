@@ -29,8 +29,7 @@ npm.cmd run dev
 
 ### Asentaminen
 
-* How/where to download your program
-* Any modifications needed to be made to files/folders
+
 
 
 
@@ -58,13 +57,7 @@ Roolit
 
 ## Mitä jäi tekemättä
 
-* 0.2
-    * Various bug fixes and optimizations
-    * See [commit change]() or See [release history]()
-* 0.1
-    * Initial Release
 
-## License
 
-This project is licensed under the [NAME HERE] License - see the LICENSE.md file for details
+
 
