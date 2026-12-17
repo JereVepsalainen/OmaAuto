@@ -190,11 +190,11 @@ onMounted(async () => {
         </div>
         <div class="flex flex-col">
         <div class="flex flex-col w-100 h-175 drop-shadow-xl/30 bg-white shadow-xl p-4 border-1 overflow-y-auto">
-          <p v-for="viesti in viestit" :key="viesti.viestiID"
-             class="max-w-[80%] rounded-lg px-3 py-2"
+          <span v-for="viesti in viestit" :key="viesti.viestiID"
+             class=" break-all  inline-block max-w-[80%] rounded-lg px-3 py-2"
              :class="Number(viesti.lahettajaID) === vastaanottajanId ? 'self-start bg-slate-100' : 'self-end bg-blue-100'">
             {{ viesti.viesti }} 
-          </p>
+        </span>
           <p v-for="viesti in viestit" :key="viesti.viestiID"
              class="max-w-[80%] bg-white px-2 text-xs "
              :class="Number(viesti.lahettajaID) === vastaanottajanId ? 'self-start bg-slate-100' : 'self-end bg-blue-100'">
