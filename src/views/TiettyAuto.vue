@@ -32,7 +32,7 @@ onMounted(() => {
     <div class="flex w-[95%] flex-wrap m-auto">
         
             <img
-                class="kuva aspect-4/2 xl:w-[58%] w-[100%] bg-white bg-cover bg-center rounded-xl border-5 border-gray-400 border-line flex items-center justify-center relative"
+                class="kuva aspect-4/2 xl:w-[58%] w-[100%] object-cover bg-white rounded-xl border-5 border-gray-400 border-line flex items-center justify-center relative"
                 id="kuvaPaikka"
                 alt="Auton kuva"
             />
