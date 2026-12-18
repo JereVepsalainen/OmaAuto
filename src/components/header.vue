@@ -84,26 +84,7 @@ onBeforeUnmount(() => document.removeEventListener('click', suljeValikkoUlkopuol
       <nav class="items-center space-x-6">
         <div class="md:flex">
           <div class="md:shrink-0">
-        <button
-          v-if="!props.userEmail"
-          type="button"
-          @click="emit('etusivu')"
-          class="text-gray-700 hover:text-blue-600"
-        >
-          Etusivu
-        </button>
-        <a
-          href="/about"
-          class="text-gray-700 hover:text-blue-600"
-        >
-          About
-        </a>
-        <a
-          href="/contact"
-          class="text-gray-700 hover:text-blue-600"
-        >
-          Contact
-        </a>
+        
         </div>
         </div>
       </nav>
