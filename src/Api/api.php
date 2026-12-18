@@ -242,6 +242,8 @@ if($metodi === "POST"){
         $maakunta = trim($data["maakunta"] ?? "");
         $kuva = $data["kuvanimi"] ?? "";
 
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $sqlTimestamp = $now->format('Y-m-d H:i:s');
 
         //===================
         //Virheen tarkistus 
@@ -272,7 +274,7 @@ if($metodi === "POST"){
         );
 
         try {
-            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajaID"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, date("Y-m-d"), $maakunta, $kuva]);
+            $sql->execute([$ajoneuvolaji, $merkki, $malli, $vuosimalli, $hinta, $osoite, "myynnissä", $kunto, $vimhuolto, $_SESSION["kayttajaID"], $moottoritilavuus, $mittarilukema, $vetotapa, $vari, $lisatieto, $vaihteisto, $sqlTimestamp, $maakunta, $kuva]);
             vastaus("Auton lisääminen onnistui");
 
         } catch (PDOException $e) { //Virhe tarkistus ja ilmoitus
