@@ -917,7 +917,7 @@ if($metodi === "GET"){
 
         // Julkinen myyntitila ei vaadi kirjautumista. Muut tilat ovat vain omistajan nähtävissä.
         if($kauppatilanne !== "Myynnissä"){
-            if(!isset($_SESSION["kayttajaID"], $_SESSION["sahkoposti"])){
+            if(!isset($_SESSION["kayttajaID"])){
                 vastaus("Kirjaudu sisään ensin", 401);
             }
 
@@ -926,9 +926,9 @@ if($metodi === "GET"){
             }
 
             $kayttajaHaku = $conn->prepare(
-                "SELECT kayttajaID FROM Kayttaja WHERE kayttajaID = ? AND sahkoposti = ?"
+                "SELECT kayttajaID FROM Kayttaja WHERE kayttajaID = ?"
             );
-            $kayttajaHaku->execute([(int)$_SESSION["kayttajaID"], $_SESSION["sahkoposti"]]);
+            $kayttajaHaku->execute([(int)$_SESSION["kayttajaID"]]);
 
             if(!$kayttajaHaku->fetch(PDO::FETCH_ASSOC)){
                 vastaus("Et ole tämä käyttäjä", 403);
@@ -1327,7 +1327,7 @@ if ($tarkoitus === "automuokkaus") {
     //Käyttäjän salasanan vaihto
     elseif($tarkoitus === "salasananVaihto"){
 
-        if(!isset($_SESSION["sahkoposti"])){
+        if(!isset($_SESSION["kayttajaID"])){
             vastaus("Kirjaudu sisään ensin", 401);
         }
 
@@ -1344,7 +1344,7 @@ if ($tarkoitus === "automuokkaus") {
         $sql = $conn->prepare(
                 "SELECT * FROM Kayttaja WHERE sahkoposti = ?"
         );
-        $sql->execute([$_SESSION["sahkoposti"]]);
+        $sql->execute([$_SESSION["kayttajaID"]]);
 
         $kayttaja = $sql->fetch(PDO::FETCH_ASSOC);
         
@@ -1362,11 +1362,11 @@ if ($tarkoitus === "automuokkaus") {
         $sql = $conn->prepare(
             "UPDATE Kayttaja
              SET salasana = ?
-             WHERE sahkoposti = ?"
+             WHERE kayttajaID = ?"
         );
 
         try {
-            $sql->execute([$hash, $_SESSION["sahkoposti"]]);
+            $sql->execute([$hash, $_SESSION["kayttajaID"]]);
             if($sql->rowCount() !== 1){
                 vastaus("Salasanan vaihto epäonnistui", 500);
             }

@@ -81,7 +81,7 @@ async function nappi(event) {
             }
 
             latausViesti.value = data.message
-            event.currentTarget.reset()
+            form.reset()
             kuvakeNakyvissa.value = true
             merkkimaara.value = 0
             const kuvapaikka = document.getElementById("kuvaPaikka")
@@ -143,7 +143,7 @@ async function nappi(event) {
             }
 
             latausViesti.value = data.message
-            event.currentTarget.reset()
+            form.reset()
             kuvakeNakyvissa.value = true
             merkkimaara.value = 0
             const kuvapaikka = document.getElementById("kuvaPaikka")
@@ -154,13 +154,6 @@ async function nappi(event) {
                 ? error.message
                 : "Autoa ei voitu lisätä"
         }
-
-        latausViesti.value = data.message
-        form.reset()
-        kuvakeNakyvissa.value = true
-        merkkimaara.value = 0
-        const kuvapaikka = document.getElementById("kuvaPaikka")
-        if (kuvapaikka) kuvapaikka.style.backgroundImage = ''
     } 
     
 }

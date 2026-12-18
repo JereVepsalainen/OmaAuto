@@ -92,7 +92,7 @@ export function initAutot() {
 
                 const korttitieto = document.createElement("div");
                 korttitieto.classList.add("flex-grow");
-                korttitieto.classList.add("flex", "text-left", "text-xs");
+                korttitieto.classList.add("flex", "text-left", "text-xs", "ml-2");
 
                 const vasentieto = document.createElement("div");
                 vasentieto.classList.add("flex-grow");
