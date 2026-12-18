@@ -25,7 +25,7 @@ async function nappi(event) {
     const formData = new FormData(form)
 
     if (muokkaus === true) {
-        alert("hei")
+        
         try {
             let kuvaLink = formData.get("NakmatonKuvaUrl")
             const params = new URLSearchParams(window.location.search);
