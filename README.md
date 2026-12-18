@@ -32,7 +32,8 @@ Ajoneuvojen myyntipaikka
 
 ## 📖 Tietoa projektista
 
-OmaAutolla voit myydä ajoneuvosi helposti ja ongelmitta.
+Loimme julkisen auton myynti sivuston, jossa pystyt listaamaan autosi ja keskustelemaan muiden kanssa auton ostamisesta. Lisäksi lisäsimme käyttäjille profiili sivun, missä kaikki voivat arvioida ja jakaa mielipiteet henkilön luotettavuudesta ja auton ostamisen kokemusta.
+
 
 ### 📷 Kuva projektista
 
@@ -144,7 +145,8 @@ A vehicle sales marketplace
 
 ## 📖 About the project
 
-OmaAuto makes it easy to sell vehicles without complications.
+We created a public vehicle sales website where you can list your vehicle and discuss purchasing vehicles with other users. We also added user profile pages where users can rate and share opinions about a person's reliability and their vehicle purchasing experience.
+
 
 ### 📷 Project screenshot
 
