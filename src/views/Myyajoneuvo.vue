@@ -304,27 +304,27 @@ function merkkiMuutettu(event) {
 
                 <!--Moottori tilavuus-->
                 <label for="moottoritilavuus" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Moottori tilavuus(L)*</label><br>
-                <input type="number" required name="moottoritilavuus" id="moottori-tilavuus" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <input type="number" required name="moottoritilavuus" id="moottori-tilavuus" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 p-1 bg-sky-50 rounded-xl">
 
 
                 <!--Mittarilukema-->
                 <label for="mittarilukema" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Mittarilukema(km)*</label><br>
-                <input type="number" required name="mittarilukema" id="mittari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl" step="500">
+                <input type="number" required name="mittarilukema" id="mittari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 p-1 rounded-xl" step="500">
 
 
                 <!--Hinta-->
                 <label for="hinta" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Hinta(€)*</label><br>
-                <input type="number" required name="hinta" id="hinta" max="9999999999" min="0" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl" step="50">
+                <input type="number" required name="hinta" id="hinta" max="9999999999" min="0" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 p-1 bg-sky-50 rounded-xl" step="50">
 
 
                 <!--Vuosimalli-->
                 <label for="vuosimalli" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Vuosimalli*</label><br>
-                <input type="number" required name="vuosimalli" id="vuosimalli" min="1886" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <input type="number" required name="vuosimalli" id="vuosimalli" min="1886" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 p-1 bg-sky-50 rounded-xl">
 
 
                 <!--Väri-->
                 <label for="vari" class="text-lg p-1 ml-[25%] max-2xl:ml-[10%]">Väri*</label><br>
-                <select name="vari" required id="vari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 bg-sky-50 rounded-xl">
+                <select name="vari" required id="vari" class="ml-auto block h-11 w-[75%] max-2xl:w-[90%] border-gray-300 border-1 p-1 bg-sky-50 rounded-xl">
                     <option value="" disabled selected data-color="transparent"></option>
                     <option value="valkoinen" data-color="#ffffff">Valkoinen</option>
                     <option value="musta" data-color="#111111">Musta</option>
